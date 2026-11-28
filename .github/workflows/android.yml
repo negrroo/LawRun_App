@@ -1,0 +1,55 @@
+name: Android APK Build
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17 (for sdkmanager)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install SDK packages
+        run: |
+          SDKM=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager
+          yes | $SDKM --licenses > /dev/null 2>&1 || true
+          $SDKM "platforms;android-30" "build-tools;30.0.3"
+
+      - name: Set up JDK 11 (AGP 4.2 build)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 11
+
+      - name: Decode release keystore from secrets
+        run: |
+          echo "${{ secrets.LAWRUN_KEYSTORE_BASE64 }}" | base64 -d > $RUNNER_TEMP/lawrun.keystore
+          echo "LAWRUN_KEYSTORE_PATH=$RUNNER_TEMP/lawrun.keystore" >> $GITHUB_ENV
+          echo "LAWRUN_KEYSTORE_PASSWORD=${{ secrets.LAWRUN_KEYSTORE_PASSWORD }}" >> $GITHUB_ENV
+          echo "LAWRUN_KEY_ALIAS=${{ secrets.LAWRUN_KEY_ALIAS }}" >> $GITHUB_ENV
+          echo "LAWRUN_KEY_PASSWORD=${{ secrets.LAWRUN_KEY_PASSWORD }}" >> $GITHUB_ENV
+
+      - name: Build debug and signed release APKs
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug assembleRelease --stacktrace
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LawRun-debug-apk
+          path: app/build/outputs/apk/**/debug/*.apk
+
+      - name: Upload signed release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LawRun-release-apk
+          path: app/build/outputs/apk/**/release/*.apk

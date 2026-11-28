@@ -1,143 +1,273 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/primary_dark_black"
-    android:orientation="vertical"
-    android:padding="@dimen/primary_padding"
+    android:fillViewport="true"
     tools:ignore="HardcodedText,UseCompoundDrawables,ContentDescription">
 
-    <androidx.cardview.widget.CardView
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:cardBackgroundColor="@color/primary_dark"
-        app:cardCornerRadius="@dimen/card_radius">
+        android:orientation="vertical"
+        android:padding="@dimen/primary_padding">
 
-        <androidx.constraintlayout.widget.ConstraintLayout
+        <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:padding="@dimen/primary_padding">
+            app:cardBackgroundColor="@color/primary_dark"
+            app:cardCornerRadius="@dimen/card_radius">
 
-            <TextView
-                android:id="@+id/tv_fps_meter_title"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-
-                android:text="FPS Meter"
-                android:textColor="@color/e_balance_2800ma"
-
-                android:textSize="@dimen/text_medium"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-
-            <androidx.appcompat.widget.SwitchCompat
-                android:id="@+id/switch_fps_meter"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-
-            <TextView
+            <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:padding="@dimen/primary_padding">
 
-                android:layout_marginVertical="@dimen/primary_padding"
-                android:text="Show on going FPS count in a overlay"
+                <TextView
+                    android:id="@+id/tv_fps_meter_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
 
-                android:textColor="@color/text_dark"
-                android:textSize="@dimen/text_small"
-                app:layout_constraintTop_toBottomOf="@+id/tv_fps_meter_title" />
-        </androidx.constraintlayout.widget.ConstraintLayout>
-    </androidx.cardview.widget.CardView>
+                    android:text="FPS Meter"
+                    android:textColor="@color/e_balance_2800ma"
 
-    <androidx.cardview.widget.CardView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/primary_padding"
-        app:cardBackgroundColor="@color/primary_dark"
-        app:cardCornerRadius="@dimen/card_radius">
+                    android:textSize="@dimen/text_medium"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
 
-        <androidx.constraintlayout.widget.ConstraintLayout
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_fps_meter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+
+                    android:layout_marginVertical="@dimen/primary_padding"
+                    android:text="Show on going FPS count in a overlay"
+
+                    android:textColor="@color/text_dark"
+                    android:textSize="@dimen/text_small"
+                    app:layout_constraintTop_toBottomOf="@+id/tv_fps_meter_title" />
+            </androidx.constraintlayout.widget.ConstraintLayout>
+        </androidx.cardview.widget.CardView>
+
+        <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:padding="@dimen/primary_padding">
+            android:layout_marginTop="@dimen/primary_padding"
+            app:cardBackgroundColor="@color/primary_dark"
+            app:cardCornerRadius="@dimen/card_radius">
 
-            <TextView
-                android:id="@+id/tv_battery_monitor"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-
-                android:text="Battery Monitor"
-                android:textColor="@color/e_balance_2800ma"
-
-                android:textSize="@dimen/text_medium"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-
-            <androidx.appcompat.widget.SwitchCompat
-                android:id="@+id/switch_battery_monitor"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-
-            <TextView
+            <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:padding="@dimen/primary_padding">
 
-                android:layout_marginVertical="@dimen/primary_padding"
-                android:text="Show charging / discharging speed in notification"
+                <TextView
+                    android:id="@+id/tv_battery_monitor"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
 
-                android:textColor="@color/text_dark"
-                android:textSize="@dimen/text_small"
-                app:layout_constraintTop_toBottomOf="@+id/tv_battery_monitor" />
-        </androidx.constraintlayout.widget.ConstraintLayout>
-    </androidx.cardview.widget.CardView>
+                    android:text="Battery Monitor"
+                    android:textColor="@color/e_balance_2800ma"
 
-    <androidx.cardview.widget.CardView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/primary_padding"
-        app:cardBackgroundColor="@color/primary_dark"
-        app:cardCornerRadius="@dimen/card_radius">
+                    android:textSize="@dimen/text_medium"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
 
-        <androidx.constraintlayout.widget.ConstraintLayout
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_battery_monitor"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+
+                    android:layout_marginVertical="@dimen/primary_padding"
+                    android:text="Show charging / discharging speed in notification"
+
+                    android:textColor="@color/text_dark"
+                    android:textSize="@dimen/text_small"
+                    app:layout_constraintTop_toBottomOf="@+id/tv_battery_monitor" />
+            </androidx.constraintlayout.widget.ConstraintLayout>
+        </androidx.cardview.widget.CardView>
+
+        <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:padding="@dimen/primary_padding">
+            android:layout_marginTop="@dimen/primary_padding"
+            app:cardBackgroundColor="@color/primary_dark"
+            app:cardCornerRadius="@dimen/card_radius">
 
-            <TextView
-                android:id="@+id/tv_best_tweaks"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-
-                android:text="Best Settings"
-                android:textColor="@color/e_balance_2800ma"
-
-                android:textSize="@dimen/text_medium"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-
-            <androidx.appcompat.widget.SwitchCompat
-                android:id="@+id/switch_best_tweaks"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-
-            <TextView
+            <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:padding="@dimen/primary_padding">
 
-                android:layout_marginVertical="@dimen/primary_padding"
-                android:text="Choose our best settings (Reboot Required)"
+                <TextView
+                    android:id="@+id/tv_best_tweaks"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
 
-                android:textColor="@color/text_dark"
-                android:textSize="@dimen/text_small"
-                app:layout_constraintTop_toBottomOf="@+id/tv_best_tweaks" />
-        </androidx.constraintlayout.widget.ConstraintLayout>
-    </androidx.cardview.widget.CardView>
-</LinearLayout>
+                    android:text="Best Settings"
+                    android:textColor="@color/e_balance_2800ma"
+
+                    android:textSize="@dimen/text_medium"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_best_tweaks"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+
+                    android:layout_marginVertical="@dimen/primary_padding"
+                    android:text="Choose our best settings (Reboot Required)"
+
+                    android:textColor="@color/text_dark"
+                    android:textSize="@dimen/text_small"
+                    app:layout_constraintTop_toBottomOf="@+id/tv_best_tweaks" />
+            </androidx.constraintlayout.widget.ConstraintLayout>
+        </androidx.cardview.widget.CardView>
+
+        <androidx.cardview.widget.CardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/primary_padding"
+            app:cardBackgroundColor="@color/primary_dark"
+            app:cardCornerRadius="@dimen/card_radius">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/primary_padding">
+
+                <TextView
+                    android:id="@+id/tv_cpu_monitor_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+
+                    android:text="CPU Monitor"
+                    android:textColor="@color/e_balance_2800ma"
+
+                    android:textSize="@dimen/text_medium" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+
+                    android:layout_marginTop="@dimen/secondary_padding"
+                    android:text="Live CPU usage, per-core frequency and temperature"
+
+                    android:textColor="@color/text_dark"
+                    android:textSize="@dimen/text_small" />
+
+                <TextView
+                    android:id="@+id/tv_cpu_usage"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+
+                    android:layout_marginTop="@dimen/primary_padding"
+                    android:text="CPU: --%"
+
+                    android:textColor="@color/pure_white"
+                    android:textSize="@dimen/text_large" />
+
+                <TextView
+                    android:id="@+id/tv_cpu_temp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+
+                    android:text="Temp: --"
+
+                    android:textColor="@color/e_balance_2800ma"
+                    android:textSize="@dimen/text_medium" />
+
+                <LinearLayout
+                    android:id="@+id/ll_cpu_cores"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+
+                    android:layout_marginTop="@dimen/secondary_padding"
+                    android:orientation="vertical" />
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
+
+        <androidx.cardview.widget.CardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/primary_padding"
+            android:layout_marginBottom="@dimen/primary_padding"
+            app:cardBackgroundColor="@color/primary_dark"
+            app:cardCornerRadius="@dimen/card_radius">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/primary_padding">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tv_apps_monitor_title"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+
+                        android:text="Apps Monitor"
+                        android:textColor="@color/e_balance_2800ma"
+
+                        android:textSize="@dimen/text_medium" />
+
+                    <TextView
+                        android:id="@+id/tv_refresh_apps"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+
+                        android:text="REFRESH"
+                        android:textColor="@color/e_balance_2800ma"
+                        android:textSize="@dimen/text_small" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+
+                    android:layout_marginTop="@dimen/secondary_padding"
+                    android:text="Top processes by CPU usage right now"
+
+                    android:textColor="@color/text_dark"
+                    android:textSize="@dimen/text_small" />
+
+                <LinearLayout
+                    android:id="@+id/ll_apps_list"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+
+                    android:layout_marginTop="@dimen/secondary_padding"
+                    android:orientation="vertical" />
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
+    </LinearLayout>
+</ScrollView>
