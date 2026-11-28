@@ -3,8 +3,12 @@ package cyborg.kaka.lawrun.ui.fragments
 import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
@@ -17,15 +21,34 @@ import cyborg.kaka.lawrun.R
 import cyborg.kaka.lawrun.databinding.FragmentStatsBinding
 import cyborg.kaka.lawrun.services.FPS
 import cyborg.kaka.lawrun.services.FPSTile
+import cyborg.kaka.lawrun.utils.AppsMonitor
 import cyborg.kaka.lawrun.utils.Constants
+import cyborg.kaka.lawrun.utils.CpuMonitor
 import cyborg.kaka.lawrun.utils.Utils
 import cyborg.kaka.lawrun.utils.Constants.PROP_LAWRUN_SUPPORT
 import cyborg.kaka.lawrun.utils.Utils.getProp
+import java.util.concurrent.Executors
 
 
 class StatsFragment : Fragment() {
 
     private lateinit var layout: FragmentStatsBinding // ViewBinding
+
+    private val executor = Executors.newSingleThreadExecutor()
+    private val handler = Handler(Looper.getMainLooper())
+
+    // Refresh CPU Monitor every 1.5s while the tab is visible
+    private val cpuRunnable = object : Runnable {
+        override fun run() {
+            executor.execute {
+                val snap = CpuMonitor.sample()
+                handler.post {
+                    if (isAdded && view != null) renderCpu(snap)
+                }
+            }
+            handler.postDelayed(this, 1500)
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -72,9 +95,19 @@ class StatsFragment : Fragment() {
             getBestTweaks()
         }
 
+        // Apps Monitor Refresh Click
+        layout.tvRefreshApps.setOnClickListener { loadApps() }
+
         // Check LawRun Support
         if (getProp(PROP_LAWRUN_SUPPORT) != "1") {
             disableProfileScreen()
+        }
+
+        // Monitors need root; warn once if missing
+        if (!CpuMonitor.hasRoot()) {
+            layout.tvCpuUsage.text = "CPU: root required"
+            layout.tvCpuTemp.text = ""
+            layout.tvRefreshApps.isEnabled = false
         }
 
         return layout.root
@@ -89,6 +122,9 @@ class StatsFragment : Fragment() {
         layout.tvFpsMeterTitle.setTextColor(themeColor)
         layout.tvBatteryMonitor.setTextColor(themeColor)
         layout.tvBestTweaks.setTextColor(themeColor)
+        layout.tvCpuMonitorTitle.setTextColor(themeColor)
+        layout.tvAppsMonitorTitle.setTextColor(themeColor)
+        layout.tvRefreshApps.setTextColor(themeColor)
     }
 
     // Get FPS Running
@@ -118,12 +154,90 @@ class StatsFragment : Fragment() {
         layout.switchBestTweaks.visibility = View.GONE
     }
 
+    // CPU Monitor
+
+    private fun renderCpu(snap: CpuMonitor.Snapshot) {
+        layout.tvCpuUsage.text = if (snap.usage >= 0) "CPU: ${snap.usage}%" else "CPU: --%"
+        layout.tvCpuTemp.text =
+            if (snap.tempC > 0.0) "Temp: ${"%.1f".format(snap.tempC)}°C" else "Temp: --"
+
+        val ctx = context ?: return
+        layout.llCpuCores.removeAllViews()
+        if (snap.cores.isEmpty()) {
+            layout.llCpuCores.addView(makeRow(ctx, "Frequency info not available"))
+            return
+        }
+        // Two cores per line
+        var line = StringBuilder()
+        snap.cores.forEachIndexed { i, core ->
+            val freq = if (core.mhz < 0) "offline" else "${core.mhz} MHz"
+            line.append("cpu${core.core}: $freq")
+            if (i % 2 == 1 || i == snap.cores.lastIndex) {
+                layout.llCpuCores.addView(makeRow(ctx, line.toString()))
+                line = StringBuilder()
+            } else {
+                line.append("   |   ")
+            }
+        }
+    }
+
+    // Apps Monitor
+
+    private fun loadApps() {
+        layout.tvRefreshApps.isEnabled = false
+        executor.execute {
+            val apps = AppsMonitor.topApps(12)
+            handler.post {
+                if (isAdded && view != null) renderApps(apps)
+                layout.tvRefreshApps.isEnabled = true
+            }
+        }
+    }
+
+    private fun renderApps(apps: List<AppsMonitor.Proc>) {
+        val ctx = context ?: return
+        layout.llAppsList.removeAllViews()
+        if (apps.isEmpty()) {
+            layout.llAppsList.addView(makeRow(ctx, "No process data"))
+            return
+        }
+        val pm = ctx.packageManager
+        for (proc in apps) {
+            // comm is the package name for most apps (truncated to 15 chars)
+            val label = try {
+                pm.getApplicationLabel(pm.getApplicationInfo(proc.name, 0)).toString()
+            } catch (e: PackageManager.NameNotFoundException) {
+                proc.name
+            }
+            layout.llAppsList.addView(makeRow(ctx, "$label  -  ${proc.cpuPercent}%"))
+        }
+    }
+
+    private fun makeRow(ctx: Context, text: String): TextView {
+        val tv = TextView(ctx)
+        tv.text = text
+        tv.textSize = 14f
+        tv.typeface = Typeface.MONOSPACE
+        tv.setTextColor(ctx.getColor(R.color.pure_white))
+        tv.setPadding(0, 6, 0, 6)
+        return tv
+    }
+
     // Refresh Fragment
     override fun onStart() {
         super.onStart()
         resetColors()
         getFPSMeter()
         getBestTweaks()
+        if (CpuMonitor.hasRoot()) {
+            handler.post(cpuRunnable)
+            loadApps()
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        handler.removeCallbacks(cpuRunnable)
     }
 
 }
