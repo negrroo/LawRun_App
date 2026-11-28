@@ -12,7 +12,7 @@ object AppsMonitor {
     // Fields are counted from the end so process names with spaces parse fine.
     fun topApps(limit: Int = 12): List<Proc> {
         val out = try {
-            Shell.cmd(
+            Shell.su(
                 "cat /proc/[0-9]*/stat 2>/dev/null",
                 "echo $SNAP",
                 "sleep 1",
@@ -52,7 +52,7 @@ object AppsMonitor {
 
         val pids = deltas.joinToString(" ") { it.first.toString() }
         val names = try {
-            Shell.cmd("for p in $pids; do echo \"\$p \$(cat /proc/\$p/comm 2>/dev/null)\"; done").exec().out
+            Shell.su("for p in $pids; do echo \"\$p \$(cat /proc/\$p/comm 2>/dev/null)\"; done").exec().out
         } catch (e: Exception) {
             emptyList()
         }

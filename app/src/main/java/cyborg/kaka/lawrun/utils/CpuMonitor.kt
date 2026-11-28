@@ -11,7 +11,7 @@ object CpuMonitor {
     private var lastIdle = 0L
 
     private fun run(cmd: String): List<String> = try {
-        Shell.cmd(cmd).exec().out
+        Shell.su(cmd).exec().out
     } catch (e: Exception) {
         emptyList()
     }
