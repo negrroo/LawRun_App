@@ -51,15 +51,20 @@ object AppsMonitor {
         if (deltas.isEmpty()) return emptyList()
 
         val pids = deltas.joinToString(" ") { it.first.toString() }
+        // Full process name from cmdline (comm is truncated to 15 chars); kernel threads fall back to comm
         val names = try {
-            Shell.su("for p in $pids; do echo \"\$p \$(cat /proc/\$p/comm 2>/dev/null)\"; done").exec().out
+            Shell.su("for p in $pids; do n=\$(tr '\\0' ' ' < /proc/\$p/cmdline 2>/dev/null); n=\${n%% *}; [ -z \"\$n\" ] && n=\$(cat /proc/\$p/comm 2>/dev/null); echo \"\$p \$n\"; done").exec().out
         } catch (e: Exception) {
             emptyList()
         }
         val nameMap = HashMap<Int, String>()
         for (line in names) {
             val s = line.trim().split(" ", limit = 2)
-            if (s.size == 2) s[0].toIntOrNull()?.let { nameMap[it] = s[1] }
+            if (s.size == 2 && s[1].isNotEmpty()) s[0].toIntOrNull()?.let { pid ->
+                var n = s[1]
+                if (n.contains('/')) n = n.substringAfterLast('/')
+                nameMap[pid] = n
+            }
         }
 
         return deltas.map { (pid, d) ->

@@ -13,7 +13,9 @@ import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
@@ -157,27 +159,43 @@ class StatsFragment : Fragment() {
     // CPU Monitor
 
     private fun renderCpu(snap: CpuMonitor.Snapshot) {
+        val ctx = context ?: return
         layout.tvCpuUsage.text = if (snap.usage >= 0) "CPU: ${snap.usage}%" else "CPU: --%"
+        layout.pbCpuUsage.progress = if (snap.usage >= 0) snap.usage else 0
+
+        // Temp color: green < 60C, orange < 75C, red above
+        val tempColor = when {
+            snap.tempC <= 0.0 -> R.color.text_dark
+            snap.tempC < 60.0 -> R.color.battery_1800ma
+            snap.tempC < 75.0 -> R.color.performance_3300ma
+            else -> R.color.gaming_3500ma
+        }
         layout.tvCpuTemp.text =
             if (snap.tempC > 0.0) "Temp: ${"%.1f".format(snap.tempC)}°C" else "Temp: --"
+        layout.tvCpuTemp.setTextColor(ctx.getColor(tempColor))
 
-        val ctx = context ?: return
         layout.llCpuCores.removeAllViews()
         if (snap.cores.isEmpty()) {
             layout.llCpuCores.addView(makeRow(ctx, "Frequency info not available"))
             return
         }
-        // Two cores per line
-        var line = StringBuilder()
-        snap.cores.forEachIndexed { i, core ->
-            val freq = if (core.mhz < 0) "offline" else "${core.mhz} MHz"
-            line.append("cpu${core.core}: $freq")
-            if (i % 2 == 1 || i == snap.cores.lastIndex) {
-                layout.llCpuCores.addView(makeRow(ctx, line.toString()))
-                line = StringBuilder()
+        for (core in snap.cores) {
+            val row = LayoutInflater.from(ctx).inflate(R.layout.item_core_freq, layout.llCpuCores, false)
+            val tvCore = row.findViewById<TextView>(R.id.tv_core)
+            val pb = row.findViewById<ProgressBar>(R.id.pb_core)
+            val tvFreq = row.findViewById<TextView>(R.id.tv_freq)
+            tvCore.text = "cpu${core.core}"
+            if (core.mhz < 0) {
+                tvFreq.text = "offline"
+                tvFreq.setTextColor(ctx.getColor(R.color.text_dark))
+                pb.max = 1
+                pb.progress = 0
             } else {
-                line.append("   |   ")
+                tvFreq.text = "${core.mhz} MHz"
+                pb.max = if (core.maxMhz > 0) core.maxMhz else core.mhz
+                pb.progress = core.mhz
             }
+            layout.llCpuCores.addView(row)
         }
     }
 
@@ -202,14 +220,27 @@ class StatsFragment : Fragment() {
             return
         }
         val pm = ctx.packageManager
+        val maxPct = apps.maxOf { it.cpuPercent }.coerceAtLeast(1)
         for (proc in apps) {
-            // comm is the package name for most apps (truncated to 15 chars)
+            val row = LayoutInflater.from(ctx).inflate(R.layout.item_app_usage, layout.llAppsList, false)
+            val iv = row.findViewById<ImageView>(R.id.iv_icon)
+            val tvName = row.findViewById<TextView>(R.id.tv_name)
+            val pb = row.findViewById<ProgressBar>(R.id.pb_app)
+            val tvPct = row.findViewById<TextView>(R.id.tv_pct)
+            // Full package name comes from cmdline; system processes keep their binary name
             val label = try {
-                pm.getApplicationLabel(pm.getApplicationInfo(proc.name, 0)).toString()
+                val info = pm.getApplicationInfo(proc.name, 0)
+                iv.setImageDrawable(pm.getApplicationIcon(info))
+                pm.getApplicationLabel(info).toString()
             } catch (e: PackageManager.NameNotFoundException) {
+                iv.setImageResource(android.R.drawable.sym_def_app_icon)
                 proc.name
             }
-            layout.llAppsList.addView(makeRow(ctx, "$label  -  ${proc.cpuPercent}%"))
+            tvName.text = label
+            pb.max = maxPct
+            pb.progress = proc.cpuPercent
+            tvPct.text = "${proc.cpuPercent}%"
+            layout.llAppsList.addView(row)
         }
     }
 

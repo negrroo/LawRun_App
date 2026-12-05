@@ -200,6 +200,17 @@
                     android:textColor="@color/e_balance_2800ma"
                     android:textSize="@dimen/text_medium" />
 
+                <ProgressBar
+                    android:id="@+id/pb_cpu_usage"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+
+                    android:layout_marginTop="@dimen/secondary_padding"
+                    android:max="100"
+                    android:progressBackgroundTint="@color/divider_dark_semi_trans"
+                    android:progressTint="@color/e_balance_2800ma" />
+
                 <LinearLayout
                     android:id="@+id/ll_cpu_cores"
                     android:layout_width="match_parent"

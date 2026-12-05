@@ -24,7 +24,7 @@ object Utils {
                 val onlineVersion =
                     updateResponse.split("Version = ")[1].split("\n")[0].trim().toInt()
                 val updateUrl = updateResponse.split("UpdateUrl = ")[1].split("\n")[0].trim()
-                if (onlineVersion != BuildConfig.VERSION_CODE) {
+                if (onlineVersion > BuildConfig.VERSION_CODE) {
                     val browserIntent = Intent(Intent.ACTION_VIEW)
                     browserIntent.data = Uri.parse(updateUrl)
                     ctx.startActivity(browserIntent)

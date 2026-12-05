@@ -4,7 +4,7 @@ import com.topjohnwu.superuser.Shell
 
 object CpuMonitor {
 
-    data class CoreFreq(val core: Int, val mhz: Int) // mhz == -1 means offline
+    data class CoreFreq(val core: Int, val mhz: Int, val maxMhz: Int) // mhz == -1 means offline
     data class Snapshot(val usage: Int, val cores: List<CoreFreq>, val tempC: Double)
 
     private var lastTotal = 0L
@@ -41,16 +41,17 @@ object CpuMonitor {
         return (((dTotal - dIdle) * 100) / dTotal).toInt().coerceIn(0, 100)
     }
 
-    // Current frequency of every core; -1 when the core is offline
+    // Current + max frequency of every core; current -1 when the core is offline
     private fun sampleFreqs(): List<CoreFreq> {
         val script =
-            "for c in /sys/devices/system/cpu/cpu[0-9]*; do i=\${c##*cpu}; if [ -f \$c/cpufreq/scaling_cur_freq ]; then echo \"\$i \$(cat \$c/cpufreq/scaling_cur_freq)\"; else echo \"\$i -1\"; fi; done"
+            "for c in /sys/devices/system/cpu/cpu[0-9]*; do i=\${c##*cpu}; mx=\$(cat \$c/cpufreq/scaling_max_freq 2>/dev/null || cat \$c/cpufreq/cpuinfo_max_freq 2>/dev/null || echo 0); if [ -f \$c/cpufreq/scaling_cur_freq ]; then cur=\$(cat \$c/cpufreq/scaling_cur_freq); else cur=-1; fi; echo \"\$i \$cur \$mx\"; done"
         return run(script).mapNotNull {
             val s = it.trim().split(" ")
-            if (s.size != 2) return@mapNotNull null
+            if (s.size != 3) return@mapNotNull null
             val core = s[0].toIntOrNull() ?: return@mapNotNull null
-            val khz = s[1].toLongOrNull() ?: return@mapNotNull null
-            CoreFreq(core, if (khz < 0) -1 else (khz / 1000).toInt())
+            val cur = s[1].toLongOrNull() ?: return@mapNotNull null
+            val max = s[2].toLongOrNull() ?: 0L
+            CoreFreq(core, if (cur < 0) -1 else (cur / 1000).toInt(), (max / 1000).toInt())
         }.sortedBy { it.core }
     }
 
