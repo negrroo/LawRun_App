@@ -98,7 +98,10 @@ class StatsFragment : Fragment() {
         }
 
         // Apps Monitor Refresh Click
-        layout.tvRefreshApps.setOnClickListener { loadApps() }
+        layout.tvToggleApps.setOnClickListener {
+            appsPaused = !appsPaused
+            layout.tvToggleApps.text = if (appsPaused) "PLAY" else "PAUSE"
+        }
 
         // Check LawRun Support
         if (getProp(PROP_LAWRUN_SUPPORT) != "1") {
@@ -109,7 +112,7 @@ class StatsFragment : Fragment() {
         if (!CpuMonitor.hasRoot()) {
             layout.tvCpuUsage.text = "CPU: root required"
             layout.tvCpuTemp.text = ""
-            layout.tvRefreshApps.isEnabled = false
+            layout.tvToggleApps.isEnabled = false
         }
 
         return layout.root
@@ -126,7 +129,7 @@ class StatsFragment : Fragment() {
         layout.tvBestTweaks.setTextColor(themeColor)
         layout.tvCpuMonitorTitle.setTextColor(themeColor)
         layout.tvAppsMonitorTitle.setTextColor(themeColor)
-        layout.tvRefreshApps.setTextColor(themeColor)
+        layout.tvToggleApps.setTextColor(themeColor)
     }
 
     // Get FPS Running
@@ -201,13 +204,24 @@ class StatsFragment : Fragment() {
 
     // Apps Monitor
 
+    // Auto-refresh every 3s while the tab is visible; one sample at a time, skipped while paused
+    private var appsPaused = false
+    private var appsBusy = false
+    private val appsRunnable = object : Runnable {
+        override fun run() {
+            if (!appsPaused) loadApps()
+            handler.postDelayed(this, 3000)
+        }
+    }
+
     private fun loadApps() {
-        layout.tvRefreshApps.isEnabled = false
+        if (appsBusy) return
+        appsBusy = true
         executor.execute {
             val apps = AppsMonitor.topApps(12)
             handler.post {
+                appsBusy = false
                 if (isAdded && view != null) renderApps(apps)
-                layout.tvRefreshApps.isEnabled = true
             }
         }
     }
@@ -262,13 +276,14 @@ class StatsFragment : Fragment() {
         getBestTweaks()
         if (CpuMonitor.hasRoot()) {
             handler.post(cpuRunnable)
-            loadApps()
+            handler.post(appsRunnable)
         }
     }
 
     override fun onStop() {
         super.onStop()
         handler.removeCallbacks(cpuRunnable)
+        handler.removeCallbacks(appsRunnable)
     }
 
 }

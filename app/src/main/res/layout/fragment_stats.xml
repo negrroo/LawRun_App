@@ -252,11 +252,11 @@
                         android:textSize="@dimen/text_medium" />
 
                     <TextView
-                        android:id="@+id/tv_refresh_apps"
+                        android:id="@+id/tv_toggle_apps"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
 
-                        android:text="REFRESH"
+                        android:text="PAUSE"
                         android:textColor="@color/e_balance_2800ma"
                         android:textSize="@dimen/text_small" />
                 </LinearLayout>
@@ -266,7 +266,7 @@
                     android:layout_height="wrap_content"
 
                     android:layout_marginTop="@dimen/secondary_padding"
-                    android:text="Top processes by CPU usage right now"
+                    android:text="Top processes by CPU usage, updates every 3 seconds"
 
                     android:textColor="@color/text_dark"
                     android:textSize="@dimen/text_small" />
