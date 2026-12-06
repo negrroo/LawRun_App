@@ -62,7 +62,7 @@ object AppsMonitor {
             val s = line.trim().split(" ", limit = 2)
             if (s.size == 2 && s[1].isNotEmpty()) s[0].toIntOrNull()?.let { pid ->
                 var n = s[1]
-                if (n.contains('/')) n = n.substringAfterLast('/')
+                if (n.startsWith('/')) n = n.substringAfterLast('/')
                 nameMap[pid] = n
             }
         }
