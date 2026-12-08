@@ -74,7 +74,7 @@ class ProfilesFragment : Fragment() {
             layout.downloadProfiles.setOnClickListener {
                 val intent = Intent(
                     Intent.ACTION_VIEW,
-                    Uri.parse("https://lawrun-kernel.blogspot.com/search/label/Profiles/")
+                    Uri.parse("https://lawrunkernel.pages.dev/profiles/")
                 )
                 startActivity(intent)
             }
@@ -83,7 +83,7 @@ class ProfilesFragment : Fragment() {
             layout.installProfiles.setOnClickListener {
                 val intent = Intent(
                     Intent.ACTION_VIEW,
-                    Uri.parse("https://lawrun-kernel.blogspot.com/2020/04/installation-guide.html")
+                    Uri.parse("https://lawrunkernel.pages.dev/guides/installation")
                 )
                 startActivity(intent)
             }

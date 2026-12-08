@@ -41,7 +41,7 @@ class AboutFragment : Fragment() {
         layout.cardSupportNegrroo.setOnClickListener {
             val intent = Intent(
                 Intent.ACTION_VIEW,
-                Uri.parse("https://lawrun-kernel.blogspot.com/2020/08/donation-link.html")
+                Uri.parse("https://lawrunkernel.pages.dev/support.html")
             )
             startActivity(intent)
         }
@@ -50,7 +50,7 @@ class AboutFragment : Fragment() {
         layout.cardSupportCyborg.setOnClickListener {
             val intent = Intent(
                 Intent.ACTION_VIEW,
-                Uri.parse("https://lawrun-kernel.blogspot.com/2020/08/donation-link.html")
+                Uri.parse("https://lawrunkernel.pages.dev/support.html")
             )
             startActivity(intent)
         }

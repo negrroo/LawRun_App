@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingVertical="6dp">
+
+    <ImageView
+        android:id="@+id/iv_icon"
+        android:layout_width="30dp"
+        android:layout_height="30dp"
+        android:layout_marginEnd="10dp" />
+
+    <TextView
+        android:id="@+id/tv_name"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:singleLine="true"
+        android:textColor="@color/pure_white"
+        android:textSize="14sp" />
+
+    <ProgressBar
+        android:id="@+id/pb_app"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="84dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:progressBackgroundTint="@color/divider_dark_semi_trans"
+        android:progressTint="@color/e_balance_2800ma" />
+
+    <TextView
+        android:id="@+id/tv_pct"
+        android:layout_width="56dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:gravity="end"
+        android:textColor="@color/pure_white"
+        android:textSize="14sp" />
+</LinearLayout>

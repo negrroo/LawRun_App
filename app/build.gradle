@@ -11,8 +11,8 @@ android {
         applicationId "cyborg.kaka.lawrun"
         minSdkVersion 21
         targetSdkVersion 30
-        versionCode 9
-        versionName "1.8"
+        versionCode 10
+        versionName "1.9"
         resConfigs "en"
         resConfigs "xxhdpi"
     }
@@ -23,6 +23,14 @@ android {
             storePassword 'android'
             keyAlias 'android'
             keyPassword 'android'
+        }
+        // Official LawRun release key, injected by CI from repo secrets.
+        // Local builds without the env vars fall back to the legacy config above.
+        ci {
+            storeFile file(System.getenv("LAWRUN_KEYSTORE_PATH") ?: "missing.keystore")
+            storePassword System.getenv("LAWRUN_KEYSTORE_PASSWORD")
+            keyAlias System.getenv("LAWRUN_KEY_ALIAS") ?: "lawrun"
+            keyPassword System.getenv("LAWRUN_KEY_PASSWORD")
         }
     }
 
@@ -43,7 +51,7 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            signingConfig signingConfigs.signingConfig
+            signingConfig System.getenv("LAWRUN_KEYSTORE_PATH") != null ? signingConfigs.ci : signingConfigs.signingConfig
         }
     }
 
