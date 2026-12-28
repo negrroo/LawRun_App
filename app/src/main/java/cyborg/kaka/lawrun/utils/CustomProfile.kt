@@ -270,6 +270,12 @@ object CustomProfile {
             sh(cmd).split("\n").map { it.trim() }.filter { it.isNotEmpty() }
                 .forEach { found.add(it) }
         }
+        // The exact node the module's own check reads (LRK.init.Check.sh), and
+        // the other names a phone's storage can have.
+        listOf("sda", "sdb", "sdc", "mmcblk0", "mmcblk1").forEach { disk ->
+            val node = "/sys/block/$disk/queue/scheduler"
+            if (exists(node)) found.add(node)
+        }
         // The device behind /data, reached without /sys/block at all
         listOf("/data", "/").forEach { point ->
             val node = mountQueue(point)
