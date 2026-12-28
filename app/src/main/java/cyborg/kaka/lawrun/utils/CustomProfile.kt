@@ -101,29 +101,27 @@ object CustomProfile {
         val big = firstDir("/sys/devices/system/cpu/cpufreq/policy4", "/sys/devices/system/cpu/cpu4/cpufreq")
         val gpu = firstDir("/sys/class/kgsl/kgsl-3d0")?.let { "$it/devfreq" }
             ?: firstDir("/sys/class/devfreq/gpufreq")
-        // Pick the real storage queue. /sys/block/* also lists loop, ram, zram and dm
-        // devices whose only option is "none"; taking the first match showed a
-        // scheduler list of one entry and verified against a device nothing writes to.
-        val schedNodes = sh("for f in /sys/block/*/queue/scheduler; do echo \"\$f\"; done")
-            .split("\n").map { it.trim() }.filter { it.isNotEmpty() }
-        val schedNode = schedNodes
-            .filterNot { n ->
-                n.contains("/loop") || n.contains("/ram") || n.contains("/dm-") || n.contains("/zram")
+        // Scheduler choices live per queue, and on a blk-mq kernel one queue can
+        // offer only "none" while another offers real schedulers. Offer the union
+        // and write to every queue that accepts the choice.
+        val queues = schedQueues()
+        val queueOptions = queues.associateWith { q ->
+            tokens(read(q)).map { it.replace("[", "").replace("]", "") }.filter { it.isNotEmpty() }
+        }
+        val scheds = queueOptions.values.flatten().distinct().sorted()
+        val schedNode = queues
+            .filter { (queueOptions[it]?.size ?: 0) > 1 }
+            .maxByOrNull { queueOptions[it]!!.size }
+            ?: queues.firstOrNull { q ->
+                q.contains("/sd") || q.contains("/mmcblk") || q.contains("/ufs")
             }
-            .map { n -> n to tokens(read(n)) }
-            .filter { it.second.size > 1 }
-            .maxByOrNull { it.second.size }?.first
-            ?: schedNodes.firstOrNull { n ->
-                n.contains("/sd") || n.contains("/mmcblk") || n.contains("/ufs")
-            }
-            ?: schedNodes.firstOrNull() ?: ""
+            ?: queues.firstOrNull() ?: ""
 
         val littleFreqs = little?.let { tokens(read("$it/scaling_available_frequencies")) } ?: emptyList()
         val bigFreqs = big?.let { tokens(read("$it/scaling_available_frequencies")) } ?: emptyList()
         val cpuGovs = little?.let { tokens(read("$it/scaling_available_governors")) } ?: emptyList()
         val gpuFreqs = gpu?.let { tokens(read("$it/available_frequencies")) } ?: emptyList()
         val gpuGovs = gpu?.let { tokens(read("$it/available_governors")) } ?: emptyList()
-        val scheds = tokens(read(schedNode)).map { it.replace("[", "").replace("]", "") }.filter { it.isNotEmpty() }
         val tcpAvail = tokens(read("/proc/sys/net/ipv4/tcp_available_congestion_control"))
 
         val saved = HashMap<Field, String>()
@@ -186,6 +184,44 @@ object CustomProfile {
         )
     }
 
+    private fun schedQueues(): List<String> =
+        sh("for f in /sys/block/*/queue/scheduler; do echo \"\$f\"; done")
+            .split("\n").map { it.trim() }.filter { it.isNotEmpty() }
+
+    /** Write the chosen scheduler into every queue that offers it. */
+    private fun writeScheduler(value: String) {
+        schedQueues().forEach { q ->
+            val options = tokens(read(q)).map { it.replace("[", "").replace("]", "") }
+            if (options.contains(value)) writeFile(q, value)
+        }
+    }
+
+    /** True when at least one queue now reports the wanted scheduler as active. */
+    fun schedulerActive(value: String): Boolean =
+        schedQueues().any { q ->
+            val t = read(q)
+            val open = t.indexOf('[')
+            val close = t.indexOf(']')
+            if (open >= 0 && close > open) t.substring(open + 1, close) == value else false
+        }
+
+    /**
+     * A cluster minimum can read high for a moment when an input boost raises it
+     * on touch. Sample a few times instead of once, so a value that does hold is
+     * not reported as failed.
+     */
+    fun minHeld(field: Field, wanted: String): Boolean {
+        repeat(3) {
+            val node = liveNodes()[field] ?: return false
+            if (normalize(field, read(node)) == wanted) return true
+            try {
+                Thread.sleep(700)
+            } catch (e: InterruptedException) {
+            }
+        }
+        return false
+    }
+
     private fun currentNode(f: Field, little: String?, big: String?, gpu: String?, schedNode: String): String =
         when (f) {
             Field.LITTLE_MIN -> little?.let { "$it/scaling_min_freq" } ?: ""
@@ -239,13 +275,18 @@ object CustomProfile {
         val order = listOf(
             Field.GPU_MAX, Field.BIG_MAX, Field.LITTLE_MAX,
             Field.BIG_MIN, Field.LITTLE_MIN, Field.GPU_MIN,
-            Field.CPU_GOV, Field.GPU_GOV, Field.SCHED, Field.TCP
+            Field.CPU_GOV, Field.GPU_GOV, Field.TCP
         )
         order.forEach { f ->
             val v = values[f] ?: return@forEach
             val node = nodes[f] ?: return@forEach
             writeFile(node, v)
             log.add("wrote ${f.label} = $v to $node (reads back " + read(node) + ")")
+        }
+        values[Field.SCHED]?.let { wanted ->
+            writeScheduler(wanted)
+            log.add("wrote I/O scheduler = $wanted to every queue that offers it (active now: " +
+                (if (schedulerActive(wanted)) "yes" else "no") + ")")
         }
         // msm_performance floor/ceiling, format "cluster:freq cluster:freq"
         val msmMin = read(MSM_MIN)

@@ -342,7 +342,12 @@ class CustomProfileFragment : Fragment() {
         var failed = 0
         expected.forEach { (field, want) ->
             val got = CustomProfile.normalize(field, after.current[field] ?: "")
-            if (got == want) {
+            val held = when (field) {
+                Field.LITTLE_MIN, Field.BIG_MIN -> CustomProfile.minHeld(field, want)
+                Field.SCHED -> CustomProfile.schedulerActive(want)
+                else -> got == want
+            }
+            if (held) {
                 ok++
                 sb.append("OK    ").append(field.label).append(": ")
                     .append(CustomProfile.display(field, want)).append('\n')
