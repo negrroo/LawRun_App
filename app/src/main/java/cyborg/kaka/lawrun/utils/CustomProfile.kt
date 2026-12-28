@@ -28,16 +28,27 @@ object CustomProfile {
     const val MODULE_DIR = "/data/adb/modules/LawRunProfiles"
     const val SCRIPT = "$MODULE_DIR/includes/LRK.spa"
 
-    /** One editable value: its label, the file the module reads, and where the
-     *  list of allowed values comes from. */
-    enum class Field(val label: String, val file: String, val source: Source, val hertz: Boolean = false) {
-        LITTLE_MIN("Little cluster min", "$SET/CPU/Little_Cluster_MIN", Source.LITTLE_FREQ, true),
-        LITTLE_MAX("Little cluster max", "$SET/CPU/Little_Cluster_MAX", Source.LITTLE_FREQ, true),
-        BIG_MIN("Big cluster min", "$SET/CPU/BIG_Cluster_MIN", Source.BIG_FREQ, true),
-        BIG_MAX("Big cluster max", "$SET/CPU/BIG_Cluster_MAX", Source.BIG_FREQ, true),
+    /** The unit the kernel reports for a value. CPU cpufreq nodes speak kHz,
+     *  the kgsl GPU devfreq nodes speak Hz, and writing the raw number back is
+     *  what the module does, so the stored value never changes; only the label
+     *  needs the right divisor. */
+    enum class Scale { KHZ, HZ, NONE }
+
+    /** One editable value: its label, the file the module reads, where the list
+     *  of allowed values comes from, and the unit of that list. */
+    enum class Field(
+        val label: String,
+        val file: String,
+        val source: Source,
+        val scale: Scale = Scale.NONE
+    ) {
+        LITTLE_MIN("Little cluster min", "$SET/CPU/Little_Cluster_MIN", Source.LITTLE_FREQ, Scale.KHZ),
+        LITTLE_MAX("Little cluster max", "$SET/CPU/Little_Cluster_MAX", Source.LITTLE_FREQ, Scale.KHZ),
+        BIG_MIN("Big cluster min", "$SET/CPU/BIG_Cluster_MIN", Source.BIG_FREQ, Scale.KHZ),
+        BIG_MAX("Big cluster max", "$SET/CPU/BIG_Cluster_MAX", Source.BIG_FREQ, Scale.KHZ),
         CPU_GOV("CPU governor", "$SET/CPU/Governor", Source.CPU_GOV),
-        GPU_MIN("GPU min", "$SET/GPU/Low_Freq", Source.GPU_FREQ, true),
-        GPU_MAX("GPU max", "$SET/GPU/High_Freq", Source.GPU_FREQ, true),
+        GPU_MIN("GPU min", "$SET/GPU/Low_Freq", Source.GPU_FREQ, Scale.HZ),
+        GPU_MAX("GPU max", "$SET/GPU/High_Freq", Source.GPU_FREQ, Scale.HZ),
         GPU_GOV("GPU governor", "$SET/GPU/Governor", Source.GPU_GOV),
         SCHED("I/O scheduler", "$SET/Scheduler/Scheduler", Source.SCHED),
         TCP("TCP congestion", "$SET/TCPcongestion/TCP", Source.TCP)
@@ -195,10 +206,24 @@ object CustomProfile {
         return t.split(" ").firstOrNull() ?: t
     }
 
+    /**
+     * Human form of a stored value. CPU nodes are kHz and GPU nodes are Hz, but
+     * a few devices do it the other way round, so the magnitude is sanity
+     * checked instead of trusting the node alone. The stored value is untouched.
+     */
     fun display(field: Field, raw: String): String {
         if (raw.isEmpty()) return "not set"
-        if (!field.hertz) return raw
-        val hz = raw.toLongOrNull() ?: return raw
-        return (hz / 1000000).toString() + " MHz"
+        val v = raw.toLongOrNull() ?: return raw
+        return when (field.scale) {
+            Scale.KHZ -> {
+                val mhz = if (v > 50_000_000L) v / 1_000_000L else v / 1_000L
+                "$mhz MHz"
+            }
+            Scale.HZ -> {
+                val mhz = if (v < 10_000_000L) v / 1_000L else v / 1_000_000L
+                "$mhz MHz"
+            }
+            Scale.NONE -> raw
+        }
     }
 }

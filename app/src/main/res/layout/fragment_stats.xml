@@ -13,7 +13,7 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- Battery + FPS, one compact card -->
+        <!-- FPS meter -->
         <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -21,107 +21,47 @@
             app:cardCornerRadius="@dimen/card_radius">
 
             <LinearLayout
+                android:id="@+id/row_fps_meter"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
+                android:background="?android:attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
                 android:padding="@dimen/primary_padding">
 
-                <TextView
-                    android:id="@+id/tv_battery_title"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Battery"
-                    android:textColor="@color/e_balance_2800ma"
-                    android:textSize="@dimen/text_medium"
-                    android:textStyle="bold" />
-
                 <LinearLayout
-                    android:layout_width="match_parent"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/secondary_padding"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Temperature"
-                        android:textColor="@color/text_dark"
-                        android:textSize="@dimen/text_small" />
-
-                    <TextView
-                        android:id="@+id/tv_battery_temp"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="--"
-                        android:textColor="@color/battery_1800ma"
-                        android:textSize="@dimen/text_small" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/secondary_padding"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Current"
-                        android:textColor="@color/text_dark"
-                        android:textSize="@dimen/text_small" />
-
-                    <TextView
-                        android:id="@+id/tv_battery_current"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="--"
-                        android:textColor="@color/battery_1800ma"
-                        android:textSize="@dimen/text_small" />
-                </LinearLayout>
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/tab_indicator_height"
-                    android:layout_marginTop="@dimen/secondary_padding"
-                    android:background="@color/divider_dark_semi_trans" />
-
-                <LinearLayout
-                    android:id="@+id/row_fps_meter"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="?android:attr/selectableItemBackground"
-                    android:gravity="center_vertical"
-                    android:layout_marginTop="@dimen/secondary_padding"
-                    android:orientation="horizontal"
-                    android:paddingVertical="@dimen/secondary_padding">
+                    android:layout_weight="1"
+                    android:orientation="vertical">
 
                     <TextView
                         android:id="@+id/tv_fps_meter_title"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="FPS meter"
-                        android:textColor="@color/pure_white"
-                        android:textSize="@dimen/text_small" />
-
-                    <TextView
-                        android:id="@+id/tv_fps_state"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="OFF"
+                        android:text="FPS meter"
                         android:textColor="@color/e_balance_2800ma"
-                        android:textSize="@dimen/text_small"
+                        android:textSize="@dimen/text_medium"
                         android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/secondary_padding"
+                        android:text="Shows the frame rate on screen. Tap to turn it on or off."
+                        android:textColor="@color/text_dark"
+                        android:textSize="@dimen/text_small" />
                 </LinearLayout>
 
                 <TextView
-                    android:layout_width="match_parent"
+                    android:id="@+id/tv_fps_state"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Shows the frame rate on screen. Tap to turn it on or off."
-                    android:textColor="@color/text_dark"
-                    android:textSize="@dimen/text_small" />
+                    android:layout_marginStart="@dimen/primary_padding"
+                    android:text="OFF"
+                    android:textColor="@color/e_balance_2800ma"
+                    android:textSize="@dimen/text_medium"
+                    android:textStyle="bold" />
             </LinearLayout>
         </androidx.cardview.widget.CardView>
 

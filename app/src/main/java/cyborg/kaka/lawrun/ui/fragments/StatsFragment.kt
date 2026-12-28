@@ -3,10 +3,8 @@ package cyborg.kaka.lawrun.ui.fragments
 import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.BatteryManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -27,7 +25,6 @@ import cyborg.kaka.lawrun.services.FPSTile
 import cyborg.kaka.lawrun.utils.AppsMonitor
 import cyborg.kaka.lawrun.utils.CpuMonitor
 import java.util.concurrent.Executors
-import kotlin.math.abs
 
 
 /**
@@ -51,14 +48,6 @@ class StatsFragment : Fragment() {
                 }
             }
             handler.postDelayed(this, 1500)
-        }
-    }
-
-    // Battery readouts, once a second
-    private val batteryRunnable = object : Runnable {
-        override fun run() {
-            if (isAdded && view != null) renderBattery()
-            handler.postDelayed(this, 1000)
         }
     }
 
@@ -94,16 +83,13 @@ class StatsFragment : Fragment() {
         super.onResume()
         resetColors()
         getFPSMeter()
-        renderBattery()
         handler.post(cpuRunnable)
-        handler.postDelayed(batteryRunnable, 1000)
         handler.post(appsRunnable)
     }
 
     override fun onPause() {
         super.onPause()
         handler.removeCallbacks(cpuRunnable)
-        handler.removeCallbacks(batteryRunnable)
         handler.removeCallbacks(appsRunnable)
     }
 
@@ -113,33 +99,10 @@ class StatsFragment : Fragment() {
         val mainContainer: LinearLayout = activity!!.findViewById(R.id.mainContainer)
         val colorHolder = mainContainer.findViewById<TextView>(R.id.tab_color_holder)
         val themeColor = colorHolder.textColors.defaultColor
-        layout.tvBatteryTitle.setTextColor(themeColor)
         layout.tvFpsMeterTitle.setTextColor(themeColor)
         layout.tvCpuMonitorTitle.setTextColor(themeColor)
         layout.tvAppsMonitorTitle.setTextColor(themeColor)
         layout.tvFpsState.setTextColor(themeColor)
-        layout.tvBatteryTemp.setTextColor(themeColor)
-        layout.tvBatteryCurrent.setTextColor(themeColor)
-    }
-
-    // ------------------------------------------------------------- battery
-
-    private fun renderBattery() {
-        val ctx = context ?: return
-
-        val status = activity?.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-        val tempTenths = status?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0
-        layout.tvBatteryTemp.text = if (tempTenths > 0) "${tempTenths / 10}°C" else "--"
-
-        val manager = ctx.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
-        val microAmps = manager?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW) ?: 0
-        val state = manager?.getIntProperty(BatteryManager.BATTERY_PROPERTY_STATUS) ?: 0
-        val milliamps = abs(microAmps / 1000)
-        layout.tvBatteryCurrent.text = when (state) {
-            BatteryManager.BATTERY_STATUS_CHARGING -> "+$milliamps mA"
-            BatteryManager.BATTERY_STATUS_FULL -> "full"
-            else -> "-$milliamps mA"
-        }
     }
 
     // ----------------------------------------------------------------- FPS
@@ -231,7 +194,8 @@ class StatsFragment : Fragment() {
         if (appsBusy) return
         appsBusy = true
         executor.execute {
-            val apps = AppsMonitor.topApps(4)
+            // Ask for a couple extra so the app itself can be dropped without leaving a gap
+            val apps = AppsMonitor.topApps(6)
             handler.post {
                 appsBusy = false
                 if (isAdded && view != null) renderApps(apps)
@@ -239,8 +203,11 @@ class StatsFragment : Fragment() {
         }
     }
 
-    private fun renderApps(apps: List<AppsMonitor.Proc>) {
+    private fun renderApps(all: List<AppsMonitor.Proc>) {
         val ctx = context ?: return
+        // The monitor's own sampling burns CPU, so showing this app as a top consumer
+        // is an artefact of measuring it, not real usage.
+        val apps = all.filterNot { it.name == ctx.packageName }.take(4)
         layout.llAppsList.removeAllViews()
         if (apps.isEmpty()) {
             layout.llAppsList.addView(makeRow(ctx, "No process data"))
