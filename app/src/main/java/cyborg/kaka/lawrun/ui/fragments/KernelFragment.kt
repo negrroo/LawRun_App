@@ -28,6 +28,13 @@ class KernelFragment : Fragment() {
     ): View {
         layout = FragmentKernelBinding.inflate(inflater, container, false)
 
+        // Best Settings Switch
+        layout.switchBestTweaks.setOnCheckedChangeListener { _, isChecked ->
+            if (isChecked) Utils.setProp(Constants.PROP_BEST_TWEAKS, "1")
+            else Utils.setProp(Constants.PROP_BEST_TWEAKS, "0")
+            getBestTweaks()
+        }
+
         // Charging Amps Card OnClick
         layout.switchDt2w.setOnCheckedChangeListener { _, isChecked ->
             if (Utils.rootCheck(activity)) {
@@ -98,6 +105,7 @@ class KernelFragment : Fragment() {
         val themeColor = colorHolder.textColors.defaultColor
 
         // Card Default Colors
+        layout.tvBestTweaks.setTextColor(themeColor)
         layout.tvDt2w.setTextColor(themeColor)
         layout.tvZram.setTextColor(themeColor)
         layout.tvTouchTweaks.setTextColor(themeColor)
@@ -109,6 +117,10 @@ class KernelFragment : Fragment() {
 
 
     // Initiate DT2W Switch
+    private fun getBestTweaks() {
+        layout.switchBestTweaks.isChecked = Utils.getProp(Constants.PROP_BEST_TWEAKS) == "1"
+    }
+
     private fun getDT2W() {
         if (!SuFile.open(Constants.DT2W_FILE).exists()) {
             layout.cardDt2w.visibility = View.GONE
@@ -159,12 +171,14 @@ class KernelFragment : Fragment() {
         layout.switchSystemTweaks.visibility = View.GONE
         layout.switchIoTweaks.visibility = View.GONE
         layout.switchRamTweaks.visibility = View.GONE
+        layout.switchBestTweaks.visibility = View.GONE
     }
 
     // Refresh Fragment
     override fun onStart() {
         super.onStart()
         resetColors()
+        getBestTweaks()
         getDT2W()
         getZramTweaks()
         getTouchTweaks()

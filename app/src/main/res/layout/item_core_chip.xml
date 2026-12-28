@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1"
+    android:orientation="vertical"
+    android:padding="@dimen/secondary_padding">
+
+    <TextView
+        android:id="@+id/tv_core"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/text_dark"
+        android:textSize="@dimen/text_small" />
+
+    <TextView
+        android:id="@+id/tv_freq"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/pure_white"
+        android:textSize="@dimen/text_small" />
+
+    <ProgressBar
+        android:id="@+id/pb_core"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="4dp"
+        android:layout_marginTop="2dp"
+        android:max="100"
+        android:progressBackgroundTint="@color/divider_dark_semi_trans"
+        android:progressTint="@color/e_balance_2800ma" />
+</LinearLayout>
