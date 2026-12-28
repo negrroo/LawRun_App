@@ -85,26 +85,31 @@
                 android:id="@+id/btn_apply"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
+                android:layout_weight="2"
                 android:backgroundTint="@color/e_balance_2800ma"
                 android:text="Apply to device"
                 android:textColor="@color/primary_dark_black"
                 android:textStyle="bold" />
 
             <Button
-                android:id="@+id/btn_reload"
+                android:id="@+id/btn_cancel_custom"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/secondary_padding"
-                android:layout_weight="1"
-                android:text="Reload" />
+                android:layout_weight="2"
+                android:text="Reset" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/secondary_padding"
+            android:orientation="horizontal">
 
             <Button
                 android:id="@+id/btn_report"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/secondary_padding"
-                android:layout_weight="1"
                 android:text="Report" />
         </LinearLayout>
 

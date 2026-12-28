@@ -14,6 +14,7 @@ import cyborg.kaka.lawrun.R
 import cyborg.kaka.lawrun.databinding.FragmentCustomProfileBinding
 import cyborg.kaka.lawrun.utils.CustomProfile
 import cyborg.kaka.lawrun.utils.CustomProfile.Field
+import cyborg.kaka.lawrun.utils.Utils.getProp
 import cyborg.kaka.lawrun.utils.Utils.rootCheck
 import cyborg.kaka.lawrun.utils.Utils.setProp
 import cyborg.kaka.lawrun.utils.Constants.PROP_APPLIED_PROFILE
@@ -48,7 +49,7 @@ class CustomProfileFragment : Fragment() {
             setEnabled(checked)
         }
         layout.btnApply.setOnClickListener { applyAll() }
-        layout.btnReload.setOnClickListener { load("Reading this device...") }
+        layout.btnCancelCustom.setOnClickListener { cancelCustom() }
         layout.btnReport.setOnClickListener { showReport() }
 
         load("Reading this device...")
@@ -190,8 +191,14 @@ class CustomProfileFragment : Fragment() {
         Thread {
             try {
                 CustomProfile.setEnabled(enabled)
-                setProp(PROP_APPLIED_PROFILE, "1")
-                CustomProfile.applyNow()
+                if (enabled) {
+                    setProp(PROP_APPLIED_PROFILE, "1")
+                    CustomProfile.applyNow()
+                } else {
+                    // Put his own profile back instead of forcing Default on him.
+                    val profileId = getProp(PROP_APPLIED_PROFILE)
+                    CustomProfile.applyProfile(CustomProfile.profileName(profileId))
+                }
             } catch (t: Throwable) {
                 // fall through to the re-read, which shows what really happened
             }
@@ -210,6 +217,44 @@ class CustomProfileFragment : Fragment() {
                 } else {
                     layout.tvStatus.text = "Could not read the device. Tap Report and send the text."
                 }
+            }
+        }.start()
+    }
+
+    /**
+     * Turn custom values off and put the selected profile back on the device now,
+     * so nothing of his own stays behind after he says cancel.
+     */
+    private fun cancelCustom() {
+        if (!rootCheck(activity)) return
+        busy = true
+        forceLog.clear()
+        layout.btnApply.isEnabled = false
+        layout.tvResult.text = "Turning custom values off..."
+        Thread {
+            try {
+                CustomProfile.setEnabled(false)
+                val profileId = getProp(PROP_APPLIED_PROFILE)
+                CustomProfile.applyProfile(CustomProfile.profileName(profileId))
+            } catch (t: Throwable) {
+                // the re-read below shows the real state
+            }
+            chosen.clear()
+            val snap = try {
+                CustomProfile.probe()
+            } catch (t: Throwable) {
+                null
+            }
+            main.post {
+                if (!isAdded) return@post
+                busy = false
+                layout.btnApply.isEnabled = true
+                lastOutcome = "Custom values are off and the selected profile is back on."
+                if (snap != null) {
+                    snapshot = snap
+                    render(snap)
+                }
+                layout.tvResult.text = ""
             }
         }.start()
     }

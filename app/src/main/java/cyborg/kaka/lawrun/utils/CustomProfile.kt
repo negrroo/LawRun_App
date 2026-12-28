@@ -290,10 +290,23 @@ object CustomProfile {
     }
 
     /** Apply through the module's own script, the same call its loop makes. */
-    fun applyNow(): Boolean {
+    fun applyNow(): Boolean = applyProfile("ebalance")
+
+    /** Apply one of the module's profiles by name: battery, balance, ebalance, performance, gaming. */
+    fun applyProfile(name: String): Boolean {
         if (!dirExists(MODULE_DIR)) return false
-        sh("cd / && sh '$SCRIPT' ebalance")
+        sh("cd / && sh '$SCRIPT' $name")
         return true
+    }
+
+    /** The module's script name for a stored profile id. */
+    fun profileName(id: String): String = when (id.trim()) {
+        "0" -> "balance"
+        "1" -> "ebalance"
+        "2" -> "battery"
+        "3" -> "performance"
+        "4" -> "gaming"
+        else -> "ebalance"
     }
 
     /** The scheduler node reports the active one in brackets. */
