@@ -19,6 +19,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import cyborg.kaka.lawrun.R
+import cyborg.kaka.lawrun.utils.Theme
 import cyborg.kaka.lawrun.utils.Theming
 import cyborg.kaka.lawrun.databinding.FragmentStatsBinding
 import cyborg.kaka.lawrun.services.FPS
@@ -83,6 +84,7 @@ class StatsFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         resetColors()
+        Theme.refresh(activity!!) { if (isAdded && view != null) resetColors() }
         getFPSMeter()
         handler.post(cpuRunnable)
         handler.post(appsRunnable)
@@ -99,7 +101,7 @@ class StatsFragment : Fragment() {
     private fun resetColors() {
         val mainContainer: LinearLayout = activity!!.findViewById(R.id.mainContainer)
         val colorHolder = mainContainer.findViewById<TextView>(R.id.tab_color_holder)
-        val themeColor = cyborg.kaka.lawrun.utils.Utils.themeColor(activity!!)
+        val themeColor = Theme.current(activity!!)
         layout.tvFpsMeterTitle.setTextColor(themeColor)
         layout.tvCpuMonitorTitle.setTextColor(themeColor)
         layout.tvAppsMonitorTitle.setTextColor(themeColor)
@@ -190,6 +192,7 @@ class StatsFragment : Fragment() {
             }
             row!!.addView(chip)
         }
+        Theming.tint(layout.llCpuCores, Theme.current(ctx))
     }
 
     // ---------------------------------------------------------------- apps
@@ -243,6 +246,7 @@ class StatsFragment : Fragment() {
             tvPct.text = "${proc.cpuPercent}%"
             layout.llAppsList.addView(row)
         }
+        Theming.tint(layout.llAppsList, Theme.current(ctx))
     }
 
     private fun makeRow(ctx: Context, text: String): TextView {

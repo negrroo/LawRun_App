@@ -10,6 +10,7 @@ import androidx.fragment.app.Fragment
 import com.topjohnwu.superuser.ShellUtils
 import com.topjohnwu.superuser.io.SuFile
 import cyborg.kaka.lawrun.R
+import cyborg.kaka.lawrun.utils.Theme
 import cyborg.kaka.lawrun.utils.Theming
 import cyborg.kaka.lawrun.databinding.FragmentGameBinding
 import cyborg.kaka.lawrun.utils.Constants
@@ -92,7 +93,7 @@ class GameFragment : Fragment() {
         // GetTheme Color
         val mainContainer: LinearLayout = activity!!.findViewById(R.id.mainContainer)
         val colorHolder = mainContainer.findViewById<TextView>(R.id.tab_color_holder)
-        val themeColor = cyborg.kaka.lawrun.utils.Utils.themeColor(activity!!)
+        val themeColor = Theme.current(activity!!)
 
         // Change Card Title Colors To Theme
         layout.tvHdrExtreme.setTextColor(themeColor) // HDR Extreme Card Title Color
@@ -147,7 +148,8 @@ class GameFragment : Fragment() {
     // Refresh Fragment
     override fun onResume() {
         super.onResume()
-        resetColors() // Apply Current Profile Theme Color
+        resetColors()
+        Theme.refresh(activity!!) { if (isAdded && view != null) resetColors() } // Apply Current Profile Theme Color
         getHDRExtreme() // Update HDR Extreme Switch State
         getGpuTweaks() // Update Gpu Tweaks Switch State
         getThermalTweaks() // Update Thermal Tweaks Switch State

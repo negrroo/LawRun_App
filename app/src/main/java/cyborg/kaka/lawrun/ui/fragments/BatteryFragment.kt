@@ -10,6 +10,7 @@ import androidx.fragment.app.Fragment
 import com.topjohnwu.superuser.ShellUtils
 import com.topjohnwu.superuser.io.SuFile
 import cyborg.kaka.lawrun.R
+import cyborg.kaka.lawrun.utils.Theme
 import cyborg.kaka.lawrun.utils.Theming
 import cyborg.kaka.lawrun.databinding.FragmentBatteryBinding
 import cyborg.kaka.lawrun.utils.Constants
@@ -101,7 +102,7 @@ class BatteryFragment : Fragment() {
         // GetTheme Color
         val mainContainer = activity!!.findViewById<LinearLayout>(R.id.mainContainer)
         val colorHolder = mainContainer.findViewById<TextView>(R.id.tab_color_holder)
-        val themeColor = cyborg.kaka.lawrun.utils.Utils.themeColor(activity!!)
+        val themeColor = Theme.current(activity!!)
 
         // Change Card Title Colors To Theme
         layout.chargingSpeed.setTextColor(themeColor)
@@ -115,7 +116,7 @@ class BatteryFragment : Fragment() {
 
     // Current Amps Card
     private fun getAppliedAmps() {
-        val themeColor = cyborg.kaka.lawrun.utils.Utils.themeColor(activity!!)
+        val themeColor = Theme.current(activity!!)
         if (!SuFile.open(CHARGING_MAX_FILE).exists() || ShellUtils.fastCmd("cat $CHARGING_MAX_FILE")
                 .toInt() < 1200000
         ) {
@@ -185,6 +186,7 @@ class BatteryFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         resetColors()
+        Theme.refresh(activity!!) { if (isAdded && view != null) resetColors() }
         getAppliedAmps()
         getBatteryThermal()
         getBatteryTweaks()

@@ -17,6 +17,7 @@ import androidx.fragment.app.Fragment
 import com.topjohnwu.superuser.internal.Utils
 import cyborg.kaka.lawrun.BuildConfig
 import cyborg.kaka.lawrun.R
+import cyborg.kaka.lawrun.utils.Theme
 import cyborg.kaka.lawrun.utils.Theming
 import cyborg.kaka.lawrun.databinding.FragmentProfilesBinding
 import cyborg.kaka.lawrun.utils.Constants.PROFILE_BALANCE
@@ -256,6 +257,7 @@ class ProfilesFragment : Fragment() {
         if (!rootCheck(activity)) return
         if (getProp(PROP_APPLIED_PROFILE) != profile.toString()) {
             setProp(PROP_APPLIED_PROFILE, profile.toString())
+            Theme.setProfile(profile.toString())
             resetColors()
         }
     }
@@ -264,5 +266,6 @@ class ProfilesFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         resetColors()
+        Theme.refresh(activity!!) { if (isAdded && view != null) resetColors() }
     }
 }

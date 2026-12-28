@@ -12,6 +12,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import cyborg.kaka.lawrun.R
+import cyborg.kaka.lawrun.utils.Theme
 import cyborg.kaka.lawrun.utils.Theming
 import cyborg.kaka.lawrun.databinding.FragmentCustomProfileBinding
 import cyborg.kaka.lawrun.utils.CustomProfile
@@ -62,14 +63,16 @@ class CustomProfileFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         applyTheme()
+        Theme.refresh(activity!!) { if (isAdded && view != null) applyTheme() }
         if (snapshot != null) load(layout.tvStatus.text.toString())
     }
 
     /** Everything on this screen follows the colour of the active profile. */
     private fun applyTheme() {
         val act = activity ?: return
-        val themeColor = cyborg.kaka.lawrun.utils.Utils.themeColor(act)
+        val themeColor = Theme.current(act)
         Theming.tint(layout.root, themeColor)
+        layout.tvCustomTitle.setTextColor(themeColor)
         for (i in 0 until layout.rowsContainer.childCount) {
             val row = layout.rowsContainer.getChildAt(i)
             row.findViewById<TextView>(R.id.tv_value)?.setTextColor(themeColor)
