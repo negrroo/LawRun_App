@@ -17,6 +17,7 @@ import androidx.fragment.app.Fragment
 import com.topjohnwu.superuser.internal.Utils
 import cyborg.kaka.lawrun.BuildConfig
 import cyborg.kaka.lawrun.R
+import cyborg.kaka.lawrun.utils.Theming
 import cyborg.kaka.lawrun.databinding.FragmentProfilesBinding
 import cyborg.kaka.lawrun.utils.Constants.PROFILE_BALANCE
 import cyborg.kaka.lawrun.utils.Constants.PROFILE_BATTERY
@@ -237,6 +238,9 @@ class ProfilesFragment : Fragment() {
 
         // Color PlaceHolder For Other Views
         tabColorHolder.setTextColor(themeColor)
+
+        // Bars, switches and buttons follow the active profile colour too
+        Theming.tint(layout.root, themeColor)
     }
 
     // lawRun Not Available

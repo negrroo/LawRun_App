@@ -19,6 +19,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import cyborg.kaka.lawrun.R
+import cyborg.kaka.lawrun.utils.Theming
 import cyborg.kaka.lawrun.databinding.FragmentStatsBinding
 import cyborg.kaka.lawrun.services.FPS
 import cyborg.kaka.lawrun.services.FPSTile
@@ -98,11 +99,14 @@ class StatsFragment : Fragment() {
     private fun resetColors() {
         val mainContainer: LinearLayout = activity!!.findViewById(R.id.mainContainer)
         val colorHolder = mainContainer.findViewById<TextView>(R.id.tab_color_holder)
-        val themeColor = colorHolder.textColors.defaultColor
+        val themeColor = cyborg.kaka.lawrun.utils.Utils.themeColor(activity!!)
         layout.tvFpsMeterTitle.setTextColor(themeColor)
         layout.tvCpuMonitorTitle.setTextColor(themeColor)
         layout.tvAppsMonitorTitle.setTextColor(themeColor)
         layout.tvFpsState.setTextColor(themeColor)
+
+        // Bars, switches and buttons follow the active profile colour too
+        Theming.tint(layout.root, themeColor)
     }
 
     // ----------------------------------------------------------------- FPS

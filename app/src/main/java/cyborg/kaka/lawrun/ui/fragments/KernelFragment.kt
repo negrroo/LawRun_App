@@ -10,6 +10,7 @@ import androidx.fragment.app.Fragment
 import com.topjohnwu.superuser.ShellUtils
 import com.topjohnwu.superuser.io.SuFile
 import cyborg.kaka.lawrun.R
+import cyborg.kaka.lawrun.utils.Theming
 import cyborg.kaka.lawrun.databinding.FragmentKernelBinding
 import cyborg.kaka.lawrun.utils.Constants
 import cyborg.kaka.lawrun.utils.Constants.PROP_LAWRUN_SUPPORT
@@ -102,7 +103,7 @@ class KernelFragment : Fragment() {
         // GetTheme Color
         val mainContainer = activity!!.findViewById<LinearLayout>(R.id.mainContainer)
         val colorHolder = mainContainer.findViewById<TextView>(R.id.tab_color_holder)
-        val themeColor = colorHolder.textColors.defaultColor
+        val themeColor = cyborg.kaka.lawrun.utils.Utils.themeColor(activity!!)
 
         // Card Default Colors
         layout.tvBestTweaks.setTextColor(themeColor)
@@ -113,6 +114,9 @@ class KernelFragment : Fragment() {
         layout.tvSystemTweaks.setTextColor(themeColor)
         layout.tvIoTweaks.setTextColor(themeColor)
         layout.tvRamTweaks.setTextColor(themeColor)
+
+        // Bars, switches and buttons follow the active profile colour too
+        Theming.tint(layout.root, themeColor)
     }
 
 
@@ -175,8 +179,8 @@ class KernelFragment : Fragment() {
     }
 
     // Refresh Fragment
-    override fun onStart() {
-        super.onStart()
+    override fun onResume() {
+        super.onResume()
         resetColors()
         getBestTweaks()
         getDT2W()

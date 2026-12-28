@@ -10,6 +10,7 @@ import androidx.fragment.app.Fragment
 import com.topjohnwu.superuser.ShellUtils
 import com.topjohnwu.superuser.io.SuFile
 import cyborg.kaka.lawrun.R
+import cyborg.kaka.lawrun.utils.Theming
 import cyborg.kaka.lawrun.databinding.FragmentBatteryBinding
 import cyborg.kaka.lawrun.utils.Constants
 import cyborg.kaka.lawrun.utils.Constants.BATTERY_THERMAL_COOL_FILE
@@ -100,17 +101,21 @@ class BatteryFragment : Fragment() {
         // GetTheme Color
         val mainContainer = activity!!.findViewById<LinearLayout>(R.id.mainContainer)
         val colorHolder = mainContainer.findViewById<TextView>(R.id.tab_color_holder)
-        val themeColor = colorHolder.textColors.defaultColor
+        val themeColor = cyborg.kaka.lawrun.utils.Utils.themeColor(activity!!)
 
         // Change Card Title Colors To Theme
         layout.chargingSpeed.setTextColor(themeColor)
         layout.tvBatteryThermalRemover.setTextColor(themeColor)
         layout.tvBatteryTweaks.setTextColor(themeColor)
+
+        // Bars, switches and buttons follow the active profile colour too
+        Theming.tint(layout.root, themeColor)
     }
 
 
     // Current Amps Card
     private fun getAppliedAmps() {
+        val themeColor = cyborg.kaka.lawrun.utils.Utils.themeColor(activity!!)
         if (!SuFile.open(CHARGING_MAX_FILE).exists() || ShellUtils.fastCmd("cat $CHARGING_MAX_FILE")
                 .toInt() < 1200000
         ) {
@@ -119,31 +124,31 @@ class BatteryFragment : Fragment() {
         }
         when (ShellUtils.fastCmd("cat $CHARGING_MAX_FILE")) {
             "1200000" -> {
-                layout.card1200.setCardBackgroundColor(activity!!.getColor(R.color.battery_1200ma))
+                layout.card1200.setCardBackgroundColor(themeColor)
                 layout.tv1200.setTextColor(activity!!.getColor(R.color.primary_dark))
             }
             "1800000" -> {
-                layout.card1800.setCardBackgroundColor(activity!!.getColor(R.color.battery_1800ma))
+                layout.card1800.setCardBackgroundColor(themeColor)
                 layout.tv1800.setTextColor(activity!!.getColor(R.color.primary_dark))
             }
             "2300000" -> {
-                layout.card2300.setCardBackgroundColor(activity!!.getColor(R.color.balance_2300ma))
+                layout.card2300.setCardBackgroundColor(themeColor)
                 layout.tv2300.setTextColor(activity!!.getColor(R.color.primary_dark))
             }
             "2800000" -> {
-                layout.card2800.setCardBackgroundColor(activity!!.getColor(R.color.e_balance_2800ma))
+                layout.card2800.setCardBackgroundColor(themeColor)
                 layout.tv2800.setTextColor(activity!!.getColor(R.color.primary_dark))
             }
             "3000000" -> {
-                layout.card3000.setCardBackgroundColor(activity!!.getColor(R.color.charge_3000ma))
+                layout.card3000.setCardBackgroundColor(themeColor)
                 layout.tv3000.setTextColor(activity!!.getColor(R.color.primary_dark))
             }
             "3300000" -> {
-                layout.card3300.setCardBackgroundColor(activity!!.getColor(R.color.performance_3300ma))
+                layout.card3300.setCardBackgroundColor(themeColor)
                 layout.tv3300.setTextColor(activity!!.getColor(R.color.primary_dark))
             }
             "3500000" -> {
-                layout.card3500.setCardBackgroundColor(activity!!.getColor(R.color.gaming_3500ma))
+                layout.card3500.setCardBackgroundColor(themeColor)
                 layout.tv3500.setTextColor(activity!!.getColor(R.color.primary_dark))
             }
         }
@@ -177,8 +182,8 @@ class BatteryFragment : Fragment() {
     }
 
     // Refresh Fragment
-    override fun onStart() {
-        super.onStart()
+    override fun onResume() {
+        super.onResume()
         resetColors()
         getAppliedAmps()
         getBatteryThermal()

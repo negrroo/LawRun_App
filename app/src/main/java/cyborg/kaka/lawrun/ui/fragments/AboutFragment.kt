@@ -62,16 +62,17 @@ class AboutFragment : Fragment() {
         // GetTheme Color
         val mainContainer = activity!!.findViewById<LinearLayout>(R.id.mainContainer)
         val colorHolder = mainContainer.findViewById<TextView>(R.id.tab_color_holder)
-        val themeColor = colorHolder.textColors.defaultColor
+        val themeColor = cyborg.kaka.lawrun.utils.Utils.themeColor(activity!!)
         layout.tvAboutUs.setTextColor(themeColor)
         layout.tvUpcoming.setTextColor(themeColor)
         layout.tvContactDevs.setTextColor(themeColor)
         layout.tvSupportUs.setTextColor(themeColor)
+        cyborg.kaka.lawrun.utils.Theming.tint(layout.root, themeColor)
     }
 
     // Refresh Fragment
-    override fun onStart() {
-        super.onStart()
+    override fun onResume() {
+        super.onResume()
         resetColors()
     }
 }

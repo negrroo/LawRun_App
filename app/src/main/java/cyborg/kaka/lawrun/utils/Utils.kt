@@ -11,6 +11,19 @@ import cyborg.kaka.lawrun.utils.Constants.UPDATE_URL
 import java.net.URL
 
 object Utils {
+
+    /**
+     * Colour of the active profile, in one place, so every screen follows the
+     * profile instead of each fragment guessing from a shared TextView.
+     */
+    fun themeColor(ctx: Context): Int = when (getProp("persist.lawrun.profile")) {
+        "0" -> ctx.getColor(cyborg.kaka.lawrun.R.color.balance_2300ma)
+        "2" -> ctx.getColor(cyborg.kaka.lawrun.R.color.battery_1800ma)
+        "3" -> ctx.getColor(cyborg.kaka.lawrun.R.color.performance_3300ma)
+        "4" -> ctx.getColor(cyborg.kaka.lawrun.R.color.gaming_3500ma)
+        else -> ctx.getColor(cyborg.kaka.lawrun.R.color.e_balance_2800ma)
+    }
+
     fun rootCheck(ctx: Context?): Boolean {
         if (Shell.rootAccess()) return true
         Toast.makeText(ctx, "No Root !", Toast.LENGTH_SHORT).show()
