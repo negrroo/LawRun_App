@@ -6,15 +6,12 @@ import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
-import cyborg.kaka.lawrun.R
-import cyborg.kaka.lawrun.utils.Theme
-import cyborg.kaka.lawrun.utils.ThemeAware
 import cyborg.kaka.lawrun.utils.Theming
+import cyborg.kaka.lawrun.R
 import cyborg.kaka.lawrun.databinding.FragmentCustomProfileBinding
 import cyborg.kaka.lawrun.utils.CustomProfile
 import cyborg.kaka.lawrun.utils.CustomProfile.Field
@@ -31,7 +28,7 @@ import cyborg.kaka.lawrun.utils.Constants.PROP_APPLIED_PROFILE
  * Every value is checked by reading the kernel back, and a one-tap Report shows
  * what the shell actually saw, so a broken device can be diagnosed from a photo.
  */
-class CustomProfileFragment : Fragment(), ThemeAware {
+class CustomProfileFragment : Fragment() {
 
     private lateinit var layout: FragmentCustomProfileBinding
     private val main = Handler(Looper.getMainLooper())
@@ -67,15 +64,13 @@ class CustomProfileFragment : Fragment(), ThemeAware {
         if (snapshot != null) load(layout.tvStatus.text.toString())
     }
 
-    /** Everything on this screen follows the colour of the active profile. */
+    /** This screen follows the active profile colour like every other one. */
     private fun applyTheme() {
         val act = activity ?: return
-        val themeColor = Theme.current(act)
-        Theming.tint(layout.root, themeColor)
-        layout.tvCustomTitle.setTextColor(themeColor)
-        for (i in 0 until layout.rowsContainer.childCount) {
-            val row = layout.rowsContainer.getChildAt(i)
-            row.findViewById<TextView>(R.id.tv_value)?.setTextColor(themeColor)
+        runCatching {
+            val holder = act.findViewById<TextView>(R.id.tab_color_holder)
+            val themeColor = holder.textColors.defaultColor
+            Theming.tint(layout.root, themeColor)
         }
     }
 
@@ -123,7 +118,6 @@ class CustomProfileFragment : Fragment(), ThemeAware {
             row.setOnClickListener { pick(field) }
             layout.rowsContainer.addView(row)
         }
-        applyTheme()
     }
 
     /**
@@ -380,8 +374,11 @@ class CustomProfileFragment : Fragment(), ThemeAware {
         return "Applied $ok, not applied $failed\n\n" + sb.toString().trimEnd()
     }
 
-    // The activity calls this when the applied profile changed
-    override fun onThemeChanged() {
-        if (isAdded && view != null) applyTheme()
+    // Repaint when his tab is opened. The colour comes from the holder the
+    // released app already fills, so this runs no shell command.
+    @Suppress("DEPRECATION")
+    override fun setUserVisibleHint(isVisibleToUser: Boolean) {
+        super.setUserVisibleHint(isVisibleToUser)
+        if (isVisibleToUser && isAdded && view != null) applyTheme()
     }
 }

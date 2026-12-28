@@ -9,10 +9,8 @@ import android.widget.TextView
 import androidx.fragment.app.Fragment
 import com.topjohnwu.superuser.ShellUtils
 import com.topjohnwu.superuser.io.SuFile
-import cyborg.kaka.lawrun.R
-import cyborg.kaka.lawrun.utils.Theme
-import cyborg.kaka.lawrun.utils.ThemeAware
 import cyborg.kaka.lawrun.utils.Theming
+import cyborg.kaka.lawrun.R
 import cyborg.kaka.lawrun.databinding.FragmentBatteryBinding
 import cyborg.kaka.lawrun.utils.Constants
 import cyborg.kaka.lawrun.utils.Constants.BATTERY_THERMAL_COOL_FILE
@@ -22,7 +20,7 @@ import cyborg.kaka.lawrun.utils.Constants.PROP_BATTERY_TWEAKS
 import cyborg.kaka.lawrun.utils.Utils
 
 
-class BatteryFragment : Fragment(), ThemeAware {
+class BatteryFragment : Fragment() {
 
     private lateinit var layout: FragmentBatteryBinding // ViewBinding
 
@@ -103,21 +101,19 @@ class BatteryFragment : Fragment(), ThemeAware {
         // GetTheme Color
         val mainContainer = activity!!.findViewById<LinearLayout>(R.id.mainContainer)
         val colorHolder = mainContainer.findViewById<TextView>(R.id.tab_color_holder)
-        val themeColor = Theme.current(activity!!)
+        val themeColor = colorHolder.textColors.defaultColor
 
         // Change Card Title Colors To Theme
         layout.chargingSpeed.setTextColor(themeColor)
         layout.tvBatteryThermalRemover.setTextColor(themeColor)
         layout.tvBatteryTweaks.setTextColor(themeColor)
-
         // Bars, switches and buttons follow the active profile colour too
-        Theming.tint(layout.root, themeColor)
+        runCatching { Theming.tint(layout.root, themeColor) }
     }
 
 
     // Current Amps Card
     private fun getAppliedAmps() {
-        val themeColor = Theme.current(activity!!)
         if (!SuFile.open(CHARGING_MAX_FILE).exists() || ShellUtils.fastCmd("cat $CHARGING_MAX_FILE")
                 .toInt() < 1200000
         ) {
@@ -126,31 +122,31 @@ class BatteryFragment : Fragment(), ThemeAware {
         }
         when (ShellUtils.fastCmd("cat $CHARGING_MAX_FILE")) {
             "1200000" -> {
-                layout.card1200.setCardBackgroundColor(themeColor)
+                layout.card1200.setCardBackgroundColor(activity!!.getColor(R.color.battery_1200ma))
                 layout.tv1200.setTextColor(activity!!.getColor(R.color.primary_dark))
             }
             "1800000" -> {
-                layout.card1800.setCardBackgroundColor(themeColor)
+                layout.card1800.setCardBackgroundColor(activity!!.getColor(R.color.battery_1800ma))
                 layout.tv1800.setTextColor(activity!!.getColor(R.color.primary_dark))
             }
             "2300000" -> {
-                layout.card2300.setCardBackgroundColor(themeColor)
+                layout.card2300.setCardBackgroundColor(activity!!.getColor(R.color.balance_2300ma))
                 layout.tv2300.setTextColor(activity!!.getColor(R.color.primary_dark))
             }
             "2800000" -> {
-                layout.card2800.setCardBackgroundColor(themeColor)
+                layout.card2800.setCardBackgroundColor(activity!!.getColor(R.color.e_balance_2800ma))
                 layout.tv2800.setTextColor(activity!!.getColor(R.color.primary_dark))
             }
             "3000000" -> {
-                layout.card3000.setCardBackgroundColor(themeColor)
+                layout.card3000.setCardBackgroundColor(activity!!.getColor(R.color.charge_3000ma))
                 layout.tv3000.setTextColor(activity!!.getColor(R.color.primary_dark))
             }
             "3300000" -> {
-                layout.card3300.setCardBackgroundColor(themeColor)
+                layout.card3300.setCardBackgroundColor(activity!!.getColor(R.color.performance_3300ma))
                 layout.tv3300.setTextColor(activity!!.getColor(R.color.primary_dark))
             }
             "3500000" -> {
-                layout.card3500.setCardBackgroundColor(themeColor)
+                layout.card3500.setCardBackgroundColor(activity!!.getColor(R.color.gaming_3500ma))
                 layout.tv3500.setTextColor(activity!!.getColor(R.color.primary_dark))
             }
         }
@@ -192,14 +188,11 @@ class BatteryFragment : Fragment(), ThemeAware {
         getBatteryTweaks()
     }
 
-    // Repaint only; nothing here touches root, so opening a tab cannot block
-    override fun onResume() {
-        super.onResume()
-        resetColors()
-    }
-
-    // The activity calls this when the applied profile changed
-    override fun onThemeChanged() {
-        if (isAdded && view != null) resetColors()
+    // Repaint when his tab is opened. The colour comes from the holder the
+    // released app already fills, so this runs no shell command.
+    @Suppress("DEPRECATION")
+    override fun setUserVisibleHint(isVisibleToUser: Boolean) {
+        super.setUserVisibleHint(isVisibleToUser)
+        if (isVisibleToUser && isAdded && view != null) resetColors()
     }
 }

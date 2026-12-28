@@ -8,11 +8,11 @@ android {
     buildToolsVersion "30.0.3"
 
     defaultConfig {
-        applicationId "cyborg.kaka.lawrun"
+        applicationId "cyborg.kaka.lawrun.test"
         minSdkVersion 21
         targetSdkVersion 30
-        versionCode 11
-        versionName "1.9.1"
+        versionCode 26
+        versionName "1.10-test15"
         resConfigs "en"
         resConfigs "xxhdpi"
     }
@@ -36,6 +36,16 @@ android {
 
     buildFeatures {
         viewBinding true
+    }
+
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+            all {
+                // A stand-in su so the startup path can run on the JVM
+                environment 'PATH', '/tmp/fakebin:' + System.getenv('PATH')
+            }
+        }
     }
 
     splits {
@@ -77,4 +87,13 @@ dependencies {
     implementation 'androidx.cardview:cardview:1.0.0'
     implementation 'com.github.topjohnwu.libsu:core:3.0.2'
     implementation 'com.github.topjohnwu.libsu:io:3.0.2'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.9'
+    testImplementation 'org.bouncycastle:bcprov-jdk15on:1.60'
+}
+
+// Robolectric pulls a bouncycastle build that Jetifier cannot rewrite (class
+// file 59); pin the Java 8 build instead.
+configurations.all {
+    resolutionStrategy.force 'org.bouncycastle:bcprov-jdk15on:1.60'
 }

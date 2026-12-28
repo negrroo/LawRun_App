@@ -18,10 +18,8 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
-import cyborg.kaka.lawrun.R
-import cyborg.kaka.lawrun.utils.Theme
-import cyborg.kaka.lawrun.utils.ThemeAware
 import cyborg.kaka.lawrun.utils.Theming
+import cyborg.kaka.lawrun.R
 import cyborg.kaka.lawrun.databinding.FragmentStatsBinding
 import cyborg.kaka.lawrun.services.FPS
 import cyborg.kaka.lawrun.services.FPSTile
@@ -34,7 +32,7 @@ import java.util.concurrent.Executors
  * Statistics tab: battery and FPS in one compact card, CPU with the core grid,
  * and the top four apps. No long lists, everything in the app's own card style.
  */
-class StatsFragment : Fragment(), ThemeAware {
+class StatsFragment : Fragment() {
 
     private lateinit var layout: FragmentStatsBinding // ViewBinding
 
@@ -101,14 +99,13 @@ class StatsFragment : Fragment(), ThemeAware {
     private fun resetColors() {
         val mainContainer: LinearLayout = activity!!.findViewById(R.id.mainContainer)
         val colorHolder = mainContainer.findViewById<TextView>(R.id.tab_color_holder)
-        val themeColor = Theme.current(activity!!)
+        val themeColor = colorHolder.textColors.defaultColor
         layout.tvFpsMeterTitle.setTextColor(themeColor)
         layout.tvCpuMonitorTitle.setTextColor(themeColor)
         layout.tvAppsMonitorTitle.setTextColor(themeColor)
         layout.tvFpsState.setTextColor(themeColor)
-
         // Bars, switches and buttons follow the active profile colour too
-        Theming.tint(layout.root, themeColor)
+        runCatching { Theming.tint(layout.root, themeColor) }
     }
 
     // ----------------------------------------------------------------- FPS
@@ -192,7 +189,6 @@ class StatsFragment : Fragment(), ThemeAware {
             }
             row!!.addView(chip)
         }
-        Theming.tint(layout.llCpuCores, Theme.current(ctx))
     }
 
     // ---------------------------------------------------------------- apps
@@ -246,7 +242,6 @@ class StatsFragment : Fragment(), ThemeAware {
             tvPct.text = "${proc.cpuPercent}%"
             layout.llAppsList.addView(row)
         }
-        Theming.tint(layout.llAppsList, Theme.current(ctx))
     }
 
     private fun makeRow(ctx: Context, text: String): TextView {
@@ -257,8 +252,11 @@ class StatsFragment : Fragment(), ThemeAware {
         return tv
     }
 
-    // The activity calls this when the applied profile changed
-    override fun onThemeChanged() {
-        if (isAdded && view != null) resetColors()
+    // Repaint when his tab is opened. The colour comes from the holder the
+    // released app already fills, so this runs no shell command.
+    @Suppress("DEPRECATION")
+    override fun setUserVisibleHint(isVisibleToUser: Boolean) {
+        super.setUserVisibleHint(isVisibleToUser)
+        if (isVisibleToUser && isAdded && view != null) resetColors()
     }
 }

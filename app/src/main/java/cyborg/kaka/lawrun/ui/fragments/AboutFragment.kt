@@ -9,13 +9,12 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import cyborg.kaka.lawrun.utils.Theming
 import cyborg.kaka.lawrun.R
-import cyborg.kaka.lawrun.utils.Theme
-import cyborg.kaka.lawrun.utils.ThemeAware
 import cyborg.kaka.lawrun.databinding.FragmentAboutBinding
 
 
-class AboutFragment : Fragment(), ThemeAware {
+class AboutFragment : Fragment() {
     private lateinit var layout: FragmentAboutBinding // ViewBinding
 
     override fun onCreateView(
@@ -64,12 +63,13 @@ class AboutFragment : Fragment(), ThemeAware {
         // GetTheme Color
         val mainContainer = activity!!.findViewById<LinearLayout>(R.id.mainContainer)
         val colorHolder = mainContainer.findViewById<TextView>(R.id.tab_color_holder)
-        val themeColor = Theme.current(activity!!)
+        val themeColor = colorHolder.textColors.defaultColor
         layout.tvAboutUs.setTextColor(themeColor)
         layout.tvUpcoming.setTextColor(themeColor)
         layout.tvContactDevs.setTextColor(themeColor)
         layout.tvSupportUs.setTextColor(themeColor)
-        cyborg.kaka.lawrun.utils.Theming.tint(layout.root, themeColor)
+        // Bars, switches and buttons follow the active profile colour too
+        runCatching { Theming.tint(layout.root, themeColor) }
     }
 
     // Refresh Fragment
@@ -78,14 +78,11 @@ class AboutFragment : Fragment(), ThemeAware {
         resetColors()
     }
 
-    // Repaint only; nothing here touches root, so opening a tab cannot block
-    override fun onResume() {
-        super.onResume()
-        resetColors()
-    }
-
-    // The activity calls this when the applied profile changed
-    override fun onThemeChanged() {
-        if (isAdded && view != null) resetColors()
+    // Repaint when his tab is opened. The colour comes from the holder the
+    // released app already fills, so this runs no shell command.
+    @Suppress("DEPRECATION")
+    override fun setUserVisibleHint(isVisibleToUser: Boolean) {
+        super.setUserVisibleHint(isVisibleToUser)
+        if (isVisibleToUser && isAdded && view != null) resetColors()
     }
 }

@@ -9,10 +9,8 @@ import android.widget.TextView
 import androidx.fragment.app.Fragment
 import com.topjohnwu.superuser.ShellUtils
 import com.topjohnwu.superuser.io.SuFile
-import cyborg.kaka.lawrun.R
-import cyborg.kaka.lawrun.utils.Theme
-import cyborg.kaka.lawrun.utils.ThemeAware
 import cyborg.kaka.lawrun.utils.Theming
+import cyborg.kaka.lawrun.R
 import cyborg.kaka.lawrun.databinding.FragmentKernelBinding
 import cyborg.kaka.lawrun.utils.Constants
 import cyborg.kaka.lawrun.utils.Constants.PROP_LAWRUN_SUPPORT
@@ -20,7 +18,7 @@ import cyborg.kaka.lawrun.utils.Utils
 import cyborg.kaka.lawrun.utils.Utils.getProp
 
 
-class KernelFragment : Fragment(), ThemeAware {
+class KernelFragment : Fragment() {
 
     private lateinit var layout: FragmentKernelBinding // ViewBinding
 
@@ -105,7 +103,7 @@ class KernelFragment : Fragment(), ThemeAware {
         // GetTheme Color
         val mainContainer = activity!!.findViewById<LinearLayout>(R.id.mainContainer)
         val colorHolder = mainContainer.findViewById<TextView>(R.id.tab_color_holder)
-        val themeColor = Theme.current(activity!!)
+        val themeColor = colorHolder.textColors.defaultColor
 
         // Card Default Colors
         layout.tvBestTweaks.setTextColor(themeColor)
@@ -116,9 +114,8 @@ class KernelFragment : Fragment(), ThemeAware {
         layout.tvSystemTweaks.setTextColor(themeColor)
         layout.tvIoTweaks.setTextColor(themeColor)
         layout.tvRamTweaks.setTextColor(themeColor)
-
         // Bars, switches and buttons follow the active profile colour too
-        Theming.tint(layout.root, themeColor)
+        runCatching { Theming.tint(layout.root, themeColor) }
     }
 
 
@@ -194,14 +191,11 @@ class KernelFragment : Fragment(), ThemeAware {
         getRamTweaks()
     }
 
-    // Repaint only; nothing here touches root, so opening a tab cannot block
-    override fun onResume() {
-        super.onResume()
-        resetColors()
-    }
-
-    // The activity calls this when the applied profile changed
-    override fun onThemeChanged() {
-        if (isAdded && view != null) resetColors()
+    // Repaint when his tab is opened. The colour comes from the holder the
+    // released app already fills, so this runs no shell command.
+    @Suppress("DEPRECATION")
+    override fun setUserVisibleHint(isVisibleToUser: Boolean) {
+        super.setUserVisibleHint(isVisibleToUser)
+        if (isVisibleToUser && isAdded && view != null) resetColors()
     }
 }

@@ -9,9 +9,6 @@ import cyborg.kaka.lawrun.R
 import cyborg.kaka.lawrun.databinding.ActivityMainBinding
 import cyborg.kaka.lawrun.ui.fragments.*
 import cyborg.kaka.lawrun.ui.fragments.adapters.FragmentsPagerAdapter
-import cyborg.kaka.lawrun.utils.Theme
-import cyborg.kaka.lawrun.utils.ThemeAware
-import cyborg.kaka.lawrun.utils.Utils
 
 class MainActivity : AppCompatActivity() {
 
@@ -102,37 +99,6 @@ class MainActivity : AppCompatActivity() {
 
         // Set Adapter
         layout.mainViewPager.adapter = pagerAdapter
-    }
-
-    // The one place that reads the applied profile: one root call, off the main
-    // thread. Screens only ever read the cached colour, exactly as they used to
-    // read it back from the colour holder view.
-    override fun onResume() {
-        super.onResume()
-        refreshTheme()
-    }
-
-    private fun refreshTheme() {
-        Thread {
-            val id = try {
-                Utils.getProp(Theme.PROP)
-            } catch (t: Throwable) {
-                ""
-            }
-            if (id.isEmpty() || id == Theme.profileId) return@Thread
-            runOnUiThread {
-                Theme.set(id)
-                repaint()
-            }
-        }.start()
-    }
-
-    /** Repaint every screen from the cached colour. No root calls anywhere. */
-    fun repaint() {
-        supportFragmentManager.fragments.forEach {
-            if (it is ThemeAware && it.isAdded && it.view != null) it.onThemeChanged()
-        }
-        resetColors()
     }
 
     // Reset To Default Colors

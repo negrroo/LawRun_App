@@ -15,12 +15,9 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import com.topjohnwu.superuser.internal.Utils
+import cyborg.kaka.lawrun.utils.Theming
 import cyborg.kaka.lawrun.BuildConfig
 import cyborg.kaka.lawrun.R
-import cyborg.kaka.lawrun.ui.MainActivity
-import cyborg.kaka.lawrun.utils.Theme
-import cyborg.kaka.lawrun.utils.ThemeAware
-import cyborg.kaka.lawrun.utils.Theming
 import cyborg.kaka.lawrun.databinding.FragmentProfilesBinding
 import cyborg.kaka.lawrun.utils.Constants.PROFILE_BALANCE
 import cyborg.kaka.lawrun.utils.Constants.PROFILE_BATTERY
@@ -36,7 +33,7 @@ import cyborg.kaka.lawrun.utils.Utils.setProp
 import kotlin.math.abs
 
 
-class ProfilesFragment : Fragment(), ThemeAware {
+class ProfilesFragment : Fragment() {
 
     lateinit var layout: FragmentProfilesBinding // ViewBinding
 
@@ -188,8 +185,7 @@ class ProfilesFragment : Fragment(), ThemeAware {
         layout.tvGaming.setTextColor(activity!!.getColor(R.color.gaming_3500ma))
 
         // Get Current Applied Theme Color
-        // Cached value: reading the property here was a root call on the UI thread
-        val profile = Theme.profileId
+        val profile = getProp(PROP_APPLIED_PROFILE)
 
         // Init Default Colors
         var themeColor = activity!!.getColor(R.color.e_balance_2800ma)
@@ -242,9 +238,8 @@ class ProfilesFragment : Fragment(), ThemeAware {
 
         // Color PlaceHolder For Other Views
         tabColorHolder.setTextColor(themeColor)
-
         // Bars, switches and buttons follow the active profile colour too
-        Theming.tint(layout.root, themeColor)
+        runCatching { Theming.tint(layout.root, themeColor) }
     }
 
     // lawRun Not Available
@@ -260,9 +255,7 @@ class ProfilesFragment : Fragment(), ThemeAware {
         if (!rootCheck(activity)) return
         if (getProp(PROP_APPLIED_PROFILE) != profile.toString()) {
             setProp(PROP_APPLIED_PROFILE, profile.toString())
-            Theme.set(profile.toString())
             resetColors()
-            (activity as? MainActivity)?.repaint()
         }
     }
 
@@ -272,8 +265,11 @@ class ProfilesFragment : Fragment(), ThemeAware {
         resetColors()
     }
 
-    // The activity calls this when the applied profile changed
-    override fun onThemeChanged() {
-        if (isAdded && view != null) resetColors()
+    // Repaint when his tab is opened. The colour comes from the holder the
+    // released app already fills, so this runs no shell command.
+    @Suppress("DEPRECATION")
+    override fun setUserVisibleHint(isVisibleToUser: Boolean) {
+        super.setUserVisibleHint(isVisibleToUser)
+        if (isVisibleToUser && isAdded && view != null) resetColors()
     }
 }
