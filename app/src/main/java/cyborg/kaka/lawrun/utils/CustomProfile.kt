@@ -161,6 +161,10 @@ object CustomProfile {
             append("gpu freqs: ").append(gpuFreqs.size).append('\n')
             append("gpu governors: ").append(gpuGovs.joinToString(" ")).append('\n')
             append("schedulers: ").append(scheds.joinToString(" ")).append('\n')
+            queueOptions.entries.take(10).forEach { (q, opts) ->
+                append("  ").append(q).append(" -> ").append(opts.joinToString(" ").ifEmpty { "unreadable" })
+                    .append('\n')
+            }
             saved[Field.SCHED]?.let { want ->
                 if (!scheds.contains(want)) {
                     append("scheduler note: this kernel does not offer \"").append(want)
@@ -224,9 +228,29 @@ object CustomProfile {
         return ""
     }
 
-    private fun schedQueues(): List<String> =
-        sh("for f in /sys/block/*/queue/scheduler; do echo \"\$f\"; done")
-            .split("\n").map { it.trim() }.filter { it.isNotEmpty() }
+    /**
+     * Every scheduler node we can find. Some kernels only expose the real disks
+     * through /sys/class/block or /sys/devices, and a glob that misses them
+     * leaves only the RAM and loop queues, which offer nothing but "none".
+     */
+    private fun schedQueues(): List<String> {
+        val found = LinkedHashSet<String>()
+        listOf(
+            "ls -d /sys/block/*/queue/scheduler 2>/dev/null",
+            "ls -d /sys/class/block/*/queue/scheduler 2>/dev/null",
+            "find /sys/devices -maxdepth 10 -name scheduler -path '*/queue/scheduler' 2>/dev/null | head -30"
+        ).forEach { cmd ->
+            sh(cmd).split("\n").map { it.trim() }.filter { it.isNotEmpty() }
+                .forEach { found.add(it) }
+        }
+        // One entry per real queue: /sys/block and /sys/devices are the same file
+        val byReal = LinkedHashMap<String, String>()
+        found.forEach { path ->
+            val real = sh("readlink -f '$path' 2>/dev/null").trim().ifEmpty { path }
+            if (!byReal.containsKey(real)) byReal[real] = path
+        }
+        return byReal.values.toList()
+    }
 
     /** Write the chosen scheduler into every queue that offers it. */
     private fun writeScheduler(value: String) {

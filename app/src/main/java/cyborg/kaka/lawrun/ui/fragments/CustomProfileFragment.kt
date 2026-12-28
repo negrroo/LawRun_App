@@ -129,6 +129,12 @@ class CustomProfileFragment : Fragment(), Repaints {
             snap.enabled -> "On. These values are applied with the $profileLabel profile."
             else -> "Off. The $profileLabel profile uses its own preset values."
         }
+        // Say it plainly when the kernel does not offer the stored I/O scheduler
+        val wantedSched = snap.effective(Field.SCHED, chosen)
+        if (wantedSched.isNotEmpty() && !snap.values(Field.SCHED).contains(wantedSched)) {
+            layout.tvStatus.text = layout.tvStatus.text.toString() +
+                " This kernel does not offer \"" + wantedSched + "\" for I/O."
+        }
 
         layout.rowsContainer.removeAllViews()
         Field.values().forEach { field ->
@@ -136,12 +142,7 @@ class CustomProfileFragment : Fragment(), Repaints {
             row.findViewById<TextView>(R.id.tv_label).text = field.label
             val value = row.findViewById<TextView>(R.id.tv_value)
             val shown = snap.effective(field, chosen)
-            var text = CustomProfile.display(field, shown)
-            // Say it plainly when the kernel does not offer the stored choice
-            if (field == Field.SCHED && shown.isNotEmpty() && !snap.values(field).contains(shown)) {
-                text += " (not offered by this kernel)"
-            }
-            value.text = text
+            value.text = CustomProfile.display(field, shown)
             if (shown.isEmpty()) value.setTextColor(requireContext().getColor(R.color.text_dark))
             else value.setTextColor(profileColor())
             row.setOnClickListener { pick(field) }

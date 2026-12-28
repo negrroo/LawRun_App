@@ -18,6 +18,7 @@
         android:id="@+id/tv_value"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:maxWidth="190dp"
         android:layout_marginStart="@dimen/secondary_padding"
         android:textColor="@color/e_balance_2800ma"
         android:textSize="@dimen/text_small" />
