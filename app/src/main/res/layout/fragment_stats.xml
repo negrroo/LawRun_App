@@ -248,6 +248,8 @@
 
                         android:text="Apps Monitor"
                         android:textColor="@color/e_balance_2800ma"
+                        android:textStyle="bold"
+                        android:textStyle="bold"
 
                         android:textSize="@dimen/text_medium" />
 

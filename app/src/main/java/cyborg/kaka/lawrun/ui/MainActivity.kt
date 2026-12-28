@@ -22,13 +22,14 @@ class MainActivity : AppCompatActivity() {
 
         // Tab Title OnClick
         layout.tabProfiles.setOnClickListener { layout.mainViewPager.currentItem = 0 }
-        layout.tabStats.setOnClickListener { layout.mainViewPager.currentItem = 1 }
-        layout.tabKernel.setOnClickListener { layout.mainViewPager.currentItem = 2 }
-        layout.tabBattery.setOnClickListener { layout.mainViewPager.currentItem = 3 }
-        layout.tabGame.setOnClickListener { layout.mainViewPager.currentItem = 4 }
+        layout.tabCustom.setOnClickListener { layout.mainViewPager.currentItem = 1 }
+        layout.tabStats.setOnClickListener { layout.mainViewPager.currentItem = 2 }
+        layout.tabKernel.setOnClickListener { layout.mainViewPager.currentItem = 3 }
+        layout.tabBattery.setOnClickListener { layout.mainViewPager.currentItem = 4 }
+        layout.tabGame.setOnClickListener { layout.mainViewPager.currentItem = 5 }
 
         // Heart Icon Click
-        layout.tabHeart.setOnClickListener { layout.mainViewPager.currentItem = 5 }
+        layout.tabHeart.setOnClickListener { layout.mainViewPager.currentItem = 6 }
 
         // Apply Colors To Tab Texts After Tab Change
         layout.mainViewPager.addOnPageChangeListener(object : ViewPager.OnPageChangeListener {
@@ -41,21 +42,26 @@ class MainActivity : AppCompatActivity() {
                         layout.tabIndicatorProfiles.setBackgroundColor(themeColor)
                     }
                     1 -> {
+                        layout.textCustom.setTextColor(themeColor)
+                        layout.tabIndicatorCustom.visibility = VISIBLE
+                        layout.tabIndicatorCustom.setBackgroundColor(themeColor)
+                    }
+                    2 -> {
                         layout.textStats.setTextColor(themeColor)
                         layout.tabIndicatorStats.visibility = VISIBLE
                         layout.tabIndicatorStats.setBackgroundColor(themeColor)
                     }
-                    2 -> {
+                    3 -> {
                         layout.textKernel.setTextColor(themeColor)
                         layout.tabIndicatorKernel.visibility = VISIBLE
                         layout.tabIndicatorKernel.setBackgroundColor(themeColor)
                     }
-                    3 -> {
+                    4 -> {
                         layout.textBattery.setTextColor(themeColor)
                         layout.tabIndicatorBattery.visibility = VISIBLE
                         layout.tabIndicatorBattery.setBackgroundColor(themeColor)
                     }
-                    4 -> {
+                    5 -> {
                         layout.textGame.setTextColor(themeColor)
                         layout.tabIndicatorGame.visibility = VISIBLE
                         layout.tabIndicatorGame.setBackgroundColor(themeColor)
@@ -81,6 +87,7 @@ class MainActivity : AppCompatActivity() {
     private fun addPages() {
         val pagerAdapter = FragmentsPagerAdapter(supportFragmentManager)
         pagerAdapter.addFragment(ProfilesFragment())
+        pagerAdapter.addFragment(CustomProfileFragment())
         pagerAdapter.addFragment(StatsFragment())
         pagerAdapter.addFragment(KernelFragment())
         pagerAdapter.addFragment(BatteryFragment())
@@ -88,7 +95,7 @@ class MainActivity : AppCompatActivity() {
         pagerAdapter.addFragment(AboutFragment())
 
         // Stop Refreshing Tabs
-        layout.mainViewPager.offscreenPageLimit = 6
+        layout.mainViewPager.offscreenPageLimit = 7
 
         // Set Adapter
         layout.mainViewPager.adapter = pagerAdapter
@@ -99,6 +106,8 @@ class MainActivity : AppCompatActivity() {
         themeColor = layout.tabColorHolder.textColors.defaultColor
         layout.textProfiles.setTextColor(getColor(R.color.text_dark))
         layout.tabIndicatorProfiles.visibility = INVISIBLE
+        layout.textCustom.setTextColor(getColor(R.color.text_dark))
+        layout.tabIndicatorCustom.visibility = INVISIBLE
         layout.textStats.setTextColor(getColor(R.color.text_dark))
         layout.tabIndicatorStats.visibility = INVISIBLE
         layout.textKernel.setTextColor(getColor(R.color.text_dark))

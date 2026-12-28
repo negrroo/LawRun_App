@@ -1,0 +1,204 @@
+package cyborg.kaka.lawrun.utils
+
+import com.topjohnwu.superuser.ShellUtils
+
+/**
+ * Bridge to the Custom Profile support that already exists inside the LawRun
+ * Profiles module (v5.x). The module reads plain text files and applies them
+ * after the Default preset, but only while persist.lawrun.profile is 1:
+ *
+ *   /sdcard/LawRun-Kernel/CustomProfile/Enable            "CustomProfile = 1"
+ *   .../SetValues/CPU/Little_Cluster_MIN  Little_Cluster_MAX  Governor
+ *   .../SetValues/CPU/BIG_Cluster_MIN     BIG_Cluster_MAX
+ *   .../SetValues/GPU/Low_Freq            High_Freq            Governor
+ *   .../SetValues/Scheduler/Scheduler
+ *   .../SetValues/TCPcongestion/TCP
+ *
+ * Every shell call here is a single short command. A previous version sent one
+ * long multi-line script through the root shell and returned nothing on a real
+ * device; short commands match what the rest of this app already does.
+ */
+object CustomProfile {
+
+    private const val LR = "/sdcard/LawRun-Kernel"
+    const val BASE = "$LR/CustomProfile"
+    private const val SET = "$BASE/SetValues"
+
+    const val ENABLE_FILE = "$BASE/Enable"
+    const val MODULE_DIR = "/data/adb/modules/LawRunProfiles"
+    const val SCRIPT = "$MODULE_DIR/includes/LRK.spa"
+
+    /** One editable value: its label, the file the module reads, and where the
+     *  list of allowed values comes from. */
+    enum class Field(val label: String, val file: String, val source: Source, val hertz: Boolean = false) {
+        LITTLE_MIN("Little cluster min", "$SET/CPU/Little_Cluster_MIN", Source.LITTLE_FREQ, true),
+        LITTLE_MAX("Little cluster max", "$SET/CPU/Little_Cluster_MAX", Source.LITTLE_FREQ, true),
+        BIG_MIN("Big cluster min", "$SET/CPU/BIG_Cluster_MIN", Source.BIG_FREQ, true),
+        BIG_MAX("Big cluster max", "$SET/CPU/BIG_Cluster_MAX", Source.BIG_FREQ, true),
+        CPU_GOV("CPU governor", "$SET/CPU/Governor", Source.CPU_GOV),
+        GPU_MIN("GPU min", "$SET/GPU/Low_Freq", Source.GPU_FREQ, true),
+        GPU_MAX("GPU max", "$SET/GPU/High_Freq", Source.GPU_FREQ, true),
+        GPU_GOV("GPU governor", "$SET/GPU/Governor", Source.GPU_GOV),
+        SCHED("I/O scheduler", "$SET/Scheduler/Scheduler", Source.SCHED),
+        TCP("TCP congestion", "$SET/TCPcongestion/TCP", Source.TCP)
+    }
+
+    enum class Source { LITTLE_FREQ, BIG_FREQ, CPU_GOV, GPU_FREQ, GPU_GOV, SCHED, TCP }
+
+    /** Everything the screen needs. [report] is a plain text dump for a one-tap
+     *  diagnostic, so a broken device can be diagnosed from a screenshot. */
+    data class Snapshot(
+        val root: Boolean,
+        val moduleInstalled: Boolean,
+        val enabled: Boolean,
+        val available: Map<Source, List<String>>,
+        val saved: Map<Field, String>,
+        val current: Map<Field, String>,
+        val report: String
+    ) {
+        fun values(field: Field): List<String> = available[field.source] ?: emptyList()
+        fun effective(field: Field, chosen: Map<Field, String>): String = chosen[field] ?: saved[field] ?: ""
+    }
+
+    // ---------------------------------------------------------------- shell
+
+    private fun sh(cmd: String): String = try {
+        ShellUtils.fastCmd(cmd).trim()
+    } catch (t: Throwable) {
+        ""
+    }
+
+    private fun dirExists(path: String): Boolean = sh("test -d '$path' && echo 1 || echo 0") == "1"
+
+    private fun exists(path: String): Boolean = sh("test -e '$path' && echo 1 || echo 0") == "1"
+
+    fun read(path: String): String = sh("cat '$path' 2>/dev/null")
+
+    private fun firstDir(vararg paths: String): String? = paths.firstOrNull { dirExists(it) }
+
+    private fun tokens(raw: String): List<String> =
+        raw.split(" ", "\n", "\t").map { it.trim() }.filter { it.isNotEmpty() }
+
+    // ---------------------------------------------------------------- probe
+
+    /** Read the device, the module's files and the live kernel values. Blocking. */
+    fun probe(): Snapshot {
+        val id = sh("id")
+        val root = id.contains("uid=0")
+
+        val little = firstDir("/sys/devices/system/cpu/cpufreq/policy0", "/sys/devices/system/cpu/cpu0/cpufreq")
+        val big = firstDir("/sys/devices/system/cpu/cpufreq/policy4", "/sys/devices/system/cpu/cpu4/cpufreq")
+        val gpu = firstDir("/sys/class/kgsl/kgsl-3d0")?.let { "$it/devfreq" }
+            ?: firstDir("/sys/class/devfreq/gpufreq")
+        val schedNode = sh("for f in /sys/block/*/queue/scheduler; do echo \"\$f\"; break; done")
+
+        val littleFreqs = little?.let { tokens(read("$it/scaling_available_frequencies")) } ?: emptyList()
+        val bigFreqs = big?.let { tokens(read("$it/scaling_available_frequencies")) } ?: emptyList()
+        val cpuGovs = little?.let { tokens(read("$it/scaling_available_governors")) } ?: emptyList()
+        val gpuFreqs = gpu?.let { tokens(read("$it/available_frequencies")) } ?: emptyList()
+        val gpuGovs = gpu?.let { tokens(read("$it/available_governors")) } ?: emptyList()
+        val scheds = tokens(read(schedNode)).map { it.replace("[", "").replace("]", "") }.filter { it.isNotEmpty() }
+        val tcpAvail = tokens(read("/proc/sys/net/ipv4/tcp_available_congestion_control"))
+
+        val saved = HashMap<Field, String>()
+        val current = HashMap<Field, String>()
+        Field.values().forEach { f ->
+            read(f.file).takeIf { it.isNotEmpty() }?.let { saved[f] = it }
+            read(currentNode(f, little, big, gpu, schedNode)).takeIf { it.isNotEmpty() }?.let { current[f] = it }
+        }
+
+        val moduleInstalled = dirExists(MODULE_DIR)
+        val enabled = exists(ENABLE_FILE) && read(ENABLE_FILE).contains("CustomProfile = 1")
+
+        val report = buildString {
+            append("root: ").append(if (root) id.ifEmpty { "yes" } else "NOT granted").append('\n')
+            append("module: ").append(if (moduleInstalled) "installed" else "missing").append('\n')
+            append("custom enabled: ").append(enabled).append('\n')
+            append("little dir: ").append(little ?: "not found").append('\n')
+            append("big dir: ").append(big ?: "not found").append('\n')
+            append("gpu dir: ").append(gpu ?: "not found").append('\n')
+            append("sched node: ").append(schedNode.ifEmpty { "not found" }).append('\n')
+            append("little freqs: ").append(littleFreqs.size).append(" -> ").append(littleFreqs.take(4).joinToString(" ")).append('\n')
+            append("big freqs: ").append(bigFreqs.size).append(" -> ").append(bigFreqs.take(4).joinToString(" ")).append('\n')
+            append("cpu governors: ").append(cpuGovs.joinToString(" ")).append('\n')
+            append("gpu freqs: ").append(gpuFreqs.size).append('\n')
+            append("gpu governors: ").append(gpuGovs.joinToString(" ")).append('\n')
+            append("schedulers: ").append(scheds.joinToString(" ")).append('\n')
+            append("tcp available: ").append(tcpAvail.joinToString(" ")).append('\n')
+            Field.values().forEach { f ->
+                append(f.label).append(": saved=").append(saved[f] ?: "-")
+                    .append(" live=").append(current[f] ?: "-").append('\n')
+            }
+        }
+
+        return Snapshot(
+            root = root,
+            moduleInstalled = moduleInstalled,
+            enabled = enabled,
+            available = mapOf(
+                Source.LITTLE_FREQ to littleFreqs,
+                Source.BIG_FREQ to bigFreqs,
+                Source.CPU_GOV to cpuGovs,
+                Source.GPU_FREQ to gpuFreqs,
+                Source.GPU_GOV to gpuGovs,
+                Source.SCHED to scheds,
+                Source.TCP to tcpAvail
+            ),
+            saved = saved,
+            current = current,
+            report = report
+        )
+    }
+
+    private fun currentNode(f: Field, little: String?, big: String?, gpu: String?, schedNode: String): String =
+        when (f) {
+            Field.LITTLE_MIN -> little?.let { "$it/scaling_min_freq" } ?: ""
+            Field.LITTLE_MAX -> little?.let { "$it/scaling_max_freq" } ?: ""
+            Field.BIG_MIN -> big?.let { "$it/scaling_min_freq" } ?: ""
+            Field.BIG_MAX -> big?.let { "$it/scaling_max_freq" } ?: ""
+            Field.CPU_GOV -> little?.let { "$it/scaling_governor" } ?: ""
+            Field.GPU_MIN -> gpu?.let { "$it/min_freq" } ?: ""
+            Field.GPU_MAX -> gpu?.let { "$it/max_freq" } ?: ""
+            Field.GPU_GOV -> gpu?.let { "$it/governor" } ?: ""
+            Field.SCHED -> schedNode
+            Field.TCP -> "/proc/sys/net/ipv4/tcp_congestion_control"
+        }
+
+    // ---------------------------------------------------------------- writes
+
+    fun saveValue(field: Field, value: String) = writeFile(field.file, value)
+
+    fun writeFile(path: String, value: String) {
+        val dir = path.substringBeforeLast('/')
+        sh("mkdir -p '$dir'")
+        sh("echo '$value' > '$path'")
+    }
+
+    fun setEnabled(enabled: Boolean) {
+        if (enabled) writeFile(ENABLE_FILE, "CustomProfile = 1") else sh("rm -f '$ENABLE_FILE'")
+    }
+
+    /** Apply through the module's own script, the same call its loop makes. */
+    fun applyNow(): Boolean {
+        if (!dirExists(MODULE_DIR)) return false
+        sh("cd / && sh '$SCRIPT' ebalance")
+        return true
+    }
+
+    /** The scheduler node reports the active one in brackets. */
+    fun normalize(field: Field, raw: String): String {
+        val t = raw.trim()
+        if (field != Field.SCHED) return t
+        val open = t.indexOf('[')
+        val close = t.indexOf(']')
+        if (open >= 0 && close > open) return t.substring(open + 1, close)
+        return t.split(" ").firstOrNull() ?: t
+    }
+
+    fun display(field: Field, raw: String): String {
+        if (raw.isEmpty()) return "not set"
+        if (!field.hertz) return raw
+        val hz = raw.toLongOrNull() ?: return raw
+        return (hz / 1000000).toString() + " MHz"
+    }
+}
