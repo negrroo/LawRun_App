@@ -207,7 +207,11 @@ class StatsFragment : Fragment() {
         val ctx = context ?: return
         // The monitor's own sampling burns CPU, so showing this app as a top consumer
         // is an artefact of measuring it, not real usage.
-        val apps = all.filterNot { it.name == ctx.packageName }.take(4)
+        val noise = setOf("sh", "su", "cat", "sleep", "echo", "tr", "grep", "awk", "sed", "pid")
+        val apps = all.filterNot { proc ->
+            val short = proc.name.substringAfterLast('/')
+            proc.name == ctx.packageName || noise.contains(short)
+        }.take(4)
         layout.llAppsList.removeAllViews()
         if (apps.isEmpty()) {
             layout.llAppsList.addView(makeRow(ctx, "No process data"))

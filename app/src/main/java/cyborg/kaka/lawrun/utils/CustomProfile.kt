@@ -101,7 +101,22 @@ object CustomProfile {
         val big = firstDir("/sys/devices/system/cpu/cpufreq/policy4", "/sys/devices/system/cpu/cpu4/cpufreq")
         val gpu = firstDir("/sys/class/kgsl/kgsl-3d0")?.let { "$it/devfreq" }
             ?: firstDir("/sys/class/devfreq/gpufreq")
-        val schedNode = sh("for f in /sys/block/*/queue/scheduler; do echo \"\$f\"; break; done")
+        // Pick the real storage queue. /sys/block/* also lists loop, ram, zram and dm
+        // devices whose only option is "none"; taking the first match showed a
+        // scheduler list of one entry and verified against a device nothing writes to.
+        val schedNodes = sh("for f in /sys/block/*/queue/scheduler; do echo \"\$f\"; done")
+            .split("\n").map { it.trim() }.filter { it.isNotEmpty() }
+        val schedNode = schedNodes
+            .filterNot { n ->
+                n.contains("/loop") || n.contains("/ram") || n.contains("/dm-") || n.contains("/zram")
+            }
+            .map { n -> n to tokens(read(n)) }
+            .filter { it.second.size > 1 }
+            .maxByOrNull { it.second.size }?.first
+            ?: schedNodes.firstOrNull { n ->
+                n.contains("/sd") || n.contains("/mmcblk") || n.contains("/ufs")
+            }
+            ?: schedNodes.firstOrNull() ?: ""
 
         val littleFreqs = little?.let { tokens(read("$it/scaling_available_frequencies")) } ?: emptyList()
         val bigFreqs = big?.let { tokens(read("$it/scaling_available_frequencies")) } ?: emptyList()

@@ -117,7 +117,8 @@
                         android:layout_weight="1"
                         android:text="--%"
                         android:textColor="@color/pure_white"
-                        android:textSize="@dimen/text_large" />
+                        android:textSize="@dimen/text_medium"
+                        android:textStyle="bold" />
 
                     <ProgressBar
                         android:id="@+id/pb_cpu_usage"

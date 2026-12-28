@@ -33,6 +33,7 @@ class CustomProfileFragment : Fragment() {
     private val chosen = LinkedHashMap<Field, String>()
     private var snapshot: CustomProfile.Snapshot? = null
     private var busy = false
+    private var lastOutcome: String? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -55,7 +56,7 @@ class CustomProfileFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-        if (snapshot != null) load("Refreshing...")
+        if (snapshot != null) load(layout.tvStatus.text.toString())
     }
 
     // ------------------------------------------------------------- reading
@@ -83,6 +84,7 @@ class CustomProfileFragment : Fragment() {
 
     private fun render(snap: CustomProfile.Snapshot) {
         layout.switchCustom.isChecked = snap.enabled
+        updateApplyState(snap)
         layout.tvStatus.text = when {
             !snap.root -> "Root was not granted to this app, so nothing can be read or written."
             !snap.moduleInstalled -> "The LawRun Profiles module was not found on this device."
@@ -103,6 +105,45 @@ class CustomProfileFragment : Fragment() {
         }
     }
 
+    /**
+     * Say plainly what the screen expects next. The values are only written to
+     * the device when Apply is pressed, so an untouched screen must not look
+     * like it already did something.
+     */
+    private fun updateApplyState(snap: CustomProfile.Snapshot) {
+        val view = layout.tvApplyState
+        when {
+            !snap.root -> {
+                view.text = "Root was not granted, so nothing can be applied."
+                view.setTextColor(requireContext().getColor(R.color.gaming_3500ma))
+            }
+            !snap.moduleInstalled -> {
+                view.text = "The LawRun Profiles module was not found, so nothing can be applied."
+                view.setTextColor(requireContext().getColor(R.color.gaming_3500ma))
+            }
+            chosen.isNotEmpty() -> {
+                view.text = "${chosen.size} change" + (if (chosen.size == 1) "" else "s") +
+                    " not applied yet. Press Apply to device."
+                view.setTextColor(requireContext().getColor(R.color.performance_3300ma))
+            }
+            lastOutcome != null -> {
+                view.text = lastOutcome
+                val failed = lastOutcome!!.contains("not applied ") && !lastOutcome!!.contains("not applied 0")
+                view.setTextColor(requireContext().getColor(
+                    if (failed) R.color.performance_3300ma else R.color.battery_1800ma
+                ))
+            }
+            snap.enabled -> {
+                view.text = "Custom values are on and applied. Change a value and press Apply to device."
+                view.setTextColor(requireContext().getColor(R.color.battery_1800ma))
+            }
+            else -> {
+                view.text = "Custom values are off. Turn the switch on, then press Apply to device."
+                view.setTextColor(requireContext().getColor(R.color.performance_3300ma))
+            }
+        }
+    }
+
     private fun pick(field: Field) {
         val snap = snapshot ?: return
         val values = snap.values(field)
@@ -116,6 +157,7 @@ class CustomProfileFragment : Fragment() {
             .setTitle(field.label)
             .setSingleChoiceItems(labels, checked) { dialog, which ->
                 chosen[field] = values[which]
+                lastOutcome = null
                 dialog.dismiss()
                 snapshot?.let { render(it) }
             }
@@ -194,22 +236,38 @@ class CustomProfileFragment : Fragment() {
             } catch (t: Throwable) {
                 // the re-read below reports the real state either way
             }
-            val after = try {
+            var after = try {
                 CustomProfile.probe()
             } catch (t: Throwable) {
                 null
             }
+            // A value can read back a moment before the kernel settles it, so a
+            // mismatch gets one more look instead of being reported as a failure.
+            if (after != null && verify(after).contains("not applied 0").not()) {
+                try {
+                    Thread.sleep(1500)
+                } catch (e: InterruptedException) {
+                }
+                after = try {
+                    CustomProfile.probe()
+                } catch (t: Throwable) {
+                    after
+                }
+            }
+            val settled = after
             main.post {
                 if (!isAdded) return@post
                 busy = false
                 layout.btnApply.isEnabled = true
-                if (after == null) {
+                if (settled == null) {
                     layout.tvResult.text = "Could not read the device after applying. Tap Report and send the text."
                     return@post
                 }
-                snapshot = after
-                render(after)
-                layout.tvResult.text = verify(after)
+                snapshot = settled
+                val report = verify(settled)
+                lastOutcome = report.lineSequence().firstOrNull() ?: "Applied."
+                render(settled)
+                layout.tvResult.text = report
             }
         }.start()
     }
