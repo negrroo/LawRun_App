@@ -37,6 +37,7 @@ class CustomProfileFragment : Fragment(), Repaints {
     private var snapshot: CustomProfile.Snapshot? = null
     private var busy = false
     private var lastOutcome: String? = null
+    private var profileLabel = "Default"
     private val forceLog = ArrayList<String>()
 
     override fun onCreateView(
@@ -77,6 +78,7 @@ class CustomProfileFragment : Fragment(), Repaints {
         runCatching {
             val themeColor = profileColor()
             Theming.tint(layout.root, themeColor)
+            layout.tvCustomTitle.setTextColor(themeColor)
             for (i in 0 until layout.rowsContainer.childCount) {
                 layout.rowsContainer.getChildAt(i)
                     .findViewById<TextView>(R.id.tv_value)?.setTextColor(themeColor)
@@ -100,6 +102,11 @@ class CustomProfileFragment : Fragment(), Repaints {
             } catch (t: Throwable) {
                 null
             }
+            val label = try {
+                CustomProfile.profileLabel(getProp(PROP_APPLIED_PROFILE))
+            } catch (t: Throwable) {
+                "Default"
+            }
             main.post {
                 if (!isAdded) return@post
                 if (snap == null) {
@@ -107,6 +114,7 @@ class CustomProfileFragment : Fragment(), Repaints {
                     return@post
                 }
                 snapshot = snap
+                profileLabel = label
                 render(snap)
             }
         }.start()
@@ -118,8 +126,8 @@ class CustomProfileFragment : Fragment(), Repaints {
         layout.tvStatus.text = when {
             !snap.root -> "Root was not granted to this app, so nothing can be read or written."
             !snap.moduleInstalled -> "The LawRun Profiles module was not found on this device."
-            snap.enabled -> "On. These values are applied with the Default profile."
-            else -> "Off. The Default profile uses its own preset values."
+            snap.enabled -> "On. These values are applied with the $profileLabel profile."
+            else -> "Off. The $profileLabel profile uses its own preset values."
         }
 
         layout.rowsContainer.removeAllViews()

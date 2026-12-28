@@ -23,7 +23,8 @@ import cyborg.kaka.lawrun.utils.Utils
 
 class BatteryFragment : Fragment(), Repaints {
 
-    private lateinit var layout: FragmentBatteryBinding // ViewBinding
+    private lateinit var layout: FragmentBatteryBinding
+    private var appliedAmps: String? = null // ViewBinding
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -76,7 +77,10 @@ class BatteryFragment : Fragment(), Repaints {
         ShellUtils.fastCmd("echo " + amps + "000 > " + CHARGING_MAX_FILE)
         ShellUtils.fastCmd("chmod 444 $CHARGING_MAX_FILE")
 
-        // Update Views
+        // Keep the row he picked highlighted from the moment he picks it, then
+        // confirm against the device. The highlight is view work, so a repaint
+        // of this screen cannot lose it.
+        appliedAmps = amps.toString() + "000"
         resetColors()
         getAppliedAmps()
     }
@@ -110,6 +114,9 @@ class BatteryFragment : Fragment(), Repaints {
         layout.tvBatteryTweaks.setTextColor(themeColor)
         // Bars, switches and buttons follow the active profile colour too
         runCatching { Theming.tint(layout.root, themeColor) }
+
+        // Repainting resets the cards, so put the active charging row back
+        highlightAmps()
     }
 
 
@@ -118,10 +125,18 @@ class BatteryFragment : Fragment(), Repaints {
         if (!SuFile.open(CHARGING_MAX_FILE).exists() || ShellUtils.fastCmd("cat $CHARGING_MAX_FILE")
                 .toInt() < 1200000
         ) {
+            appliedAmps = null
             layout.cardChargingSpeed.visibility = View.GONE
             return
         }
-        when (ShellUtils.fastCmd("cat $CHARGING_MAX_FILE")) {
+        appliedAmps = ShellUtils.fastCmd("cat $CHARGING_MAX_FILE")
+        highlightAmps()
+    }
+
+    // Paint the row the device is actually using, without asking root again
+    private fun highlightAmps() {
+        val amps = appliedAmps ?: return
+        when (amps) {
             "1200000" -> {
                 layout.card1200.setCardBackgroundColor(activity!!.getColor(R.color.battery_1200ma))
                 layout.tv1200.setTextColor(activity!!.getColor(R.color.primary_dark))

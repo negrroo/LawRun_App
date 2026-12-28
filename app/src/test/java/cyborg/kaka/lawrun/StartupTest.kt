@@ -54,6 +54,9 @@ class StartupTest {
 
         val statsTitle = activity.findViewById<TextView>(R.id.tv_cpu_monitor_title)
         assertEquals("Statistics titles must follow the profile", green, statsTitle.currentTextColor)
+
+        val customTitle = activity.findViewById<TextView>(R.id.tv_custom_title)
+        assertEquals("Custom card title must follow the profile", green, customTitle.currentTextColor)
     }
 
     @Test

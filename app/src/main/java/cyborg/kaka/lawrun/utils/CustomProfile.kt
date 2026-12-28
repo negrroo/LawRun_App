@@ -350,6 +350,16 @@ object CustomProfile {
         else -> "ebalance"
     }
 
+    /** The name the app shows for a stored profile id, matching the Profiles screen. */
+    fun profileLabel(id: String): String = when (id.trim()) {
+        "0" -> "Balance"
+        "1" -> "Default"
+        "2" -> "Battery"
+        "3" -> "Performance"
+        "4" -> "Gaming"
+        else -> "Default"
+    }
+
     /** The scheduler node reports the active one in brackets. */
     fun normalize(field: Field, raw: String): String {
         val t = raw.trim()
