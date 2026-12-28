@@ -17,7 +17,9 @@ import androidx.fragment.app.Fragment
 import com.topjohnwu.superuser.internal.Utils
 import cyborg.kaka.lawrun.BuildConfig
 import cyborg.kaka.lawrun.R
+import cyborg.kaka.lawrun.ui.MainActivity
 import cyborg.kaka.lawrun.utils.Theme
+import cyborg.kaka.lawrun.utils.ThemeAware
 import cyborg.kaka.lawrun.utils.Theming
 import cyborg.kaka.lawrun.databinding.FragmentProfilesBinding
 import cyborg.kaka.lawrun.utils.Constants.PROFILE_BALANCE
@@ -34,7 +36,7 @@ import cyborg.kaka.lawrun.utils.Utils.setProp
 import kotlin.math.abs
 
 
-class ProfilesFragment : Fragment() {
+class ProfilesFragment : Fragment(), ThemeAware {
 
     lateinit var layout: FragmentProfilesBinding // ViewBinding
 
@@ -186,7 +188,8 @@ class ProfilesFragment : Fragment() {
         layout.tvGaming.setTextColor(activity!!.getColor(R.color.gaming_3500ma))
 
         // Get Current Applied Theme Color
-        val profile = getProp(PROP_APPLIED_PROFILE)
+        // Cached value: reading the property here was a root call on the UI thread
+        val profile = Theme.profileId
 
         // Init Default Colors
         var themeColor = activity!!.getColor(R.color.e_balance_2800ma)
@@ -257,8 +260,9 @@ class ProfilesFragment : Fragment() {
         if (!rootCheck(activity)) return
         if (getProp(PROP_APPLIED_PROFILE) != profile.toString()) {
             setProp(PROP_APPLIED_PROFILE, profile.toString())
-            Theme.setProfile(profile.toString())
+            Theme.set(profile.toString())
             resetColors()
+            (activity as? MainActivity)?.repaint()
         }
     }
 
@@ -266,6 +270,10 @@ class ProfilesFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         resetColors()
-        Theme.refresh(activity!!) { if (isAdded && view != null) resetColors() }
+    }
+
+    // The activity calls this when the applied profile changed
+    override fun onThemeChanged() {
+        if (isAdded && view != null) resetColors()
     }
 }

@@ -13,6 +13,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import cyborg.kaka.lawrun.R
 import cyborg.kaka.lawrun.utils.Theme
+import cyborg.kaka.lawrun.utils.ThemeAware
 import cyborg.kaka.lawrun.utils.Theming
 import cyborg.kaka.lawrun.databinding.FragmentCustomProfileBinding
 import cyborg.kaka.lawrun.utils.CustomProfile
@@ -30,7 +31,7 @@ import cyborg.kaka.lawrun.utils.Constants.PROP_APPLIED_PROFILE
  * Every value is checked by reading the kernel back, and a one-tap Report shows
  * what the shell actually saw, so a broken device can be diagnosed from a photo.
  */
-class CustomProfileFragment : Fragment() {
+class CustomProfileFragment : Fragment(), ThemeAware {
 
     private lateinit var layout: FragmentCustomProfileBinding
     private val main = Handler(Looper.getMainLooper())
@@ -63,7 +64,6 @@ class CustomProfileFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         applyTheme()
-        Theme.refresh(activity!!) { if (isAdded && view != null) applyTheme() }
         if (snapshot != null) load(layout.tvStatus.text.toString())
     }
 
@@ -378,5 +378,10 @@ class CustomProfileFragment : Fragment() {
             }
         }
         return "Applied $ok, not applied $failed\n\n" + sb.toString().trimEnd()
+    }
+
+    // The activity calls this when the applied profile changed
+    override fun onThemeChanged() {
+        if (isAdded && view != null) applyTheme()
     }
 }

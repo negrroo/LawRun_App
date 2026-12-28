@@ -11,6 +11,7 @@ import com.topjohnwu.superuser.ShellUtils
 import com.topjohnwu.superuser.io.SuFile
 import cyborg.kaka.lawrun.R
 import cyborg.kaka.lawrun.utils.Theme
+import cyborg.kaka.lawrun.utils.ThemeAware
 import cyborg.kaka.lawrun.utils.Theming
 import cyborg.kaka.lawrun.databinding.FragmentGameBinding
 import cyborg.kaka.lawrun.utils.Constants
@@ -21,7 +22,7 @@ import cyborg.kaka.lawrun.utils.Constants.PUBGM_KR_HDR_FILE
 import cyborg.kaka.lawrun.utils.Utils
 
 
-class GameFragment : Fragment() {
+class GameFragment : Fragment(), ThemeAware {
 
     private lateinit var layout: FragmentGameBinding // ViewBinding
 
@@ -146,13 +147,23 @@ class GameFragment : Fragment() {
     }
 
     // Refresh Fragment
-    override fun onResume() {
-        super.onResume()
-        resetColors()
-        Theme.refresh(activity!!) { if (isAdded && view != null) resetColors() } // Apply Current Profile Theme Color
+    override fun onStart() {
+        super.onStart()
+        resetColors() // Apply Current Profile Theme Color
         getHDRExtreme() // Update HDR Extreme Switch State
         getGpuTweaks() // Update Gpu Tweaks Switch State
         getThermalTweaks() // Update Thermal Tweaks Switch State
         getKTweaks() // Update K Tweaks Switch State
+    }
+
+    // Repaint only; nothing here touches root, so opening a tab cannot block
+    override fun onResume() {
+        super.onResume()
+        resetColors()
+    }
+
+    // The activity calls this when the applied profile changed
+    override fun onThemeChanged() {
+        if (isAdded && view != null) resetColors()
     }
 }

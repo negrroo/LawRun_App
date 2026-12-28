@@ -11,6 +11,7 @@ import com.topjohnwu.superuser.ShellUtils
 import com.topjohnwu.superuser.io.SuFile
 import cyborg.kaka.lawrun.R
 import cyborg.kaka.lawrun.utils.Theme
+import cyborg.kaka.lawrun.utils.ThemeAware
 import cyborg.kaka.lawrun.utils.Theming
 import cyborg.kaka.lawrun.databinding.FragmentKernelBinding
 import cyborg.kaka.lawrun.utils.Constants
@@ -19,7 +20,7 @@ import cyborg.kaka.lawrun.utils.Utils
 import cyborg.kaka.lawrun.utils.Utils.getProp
 
 
-class KernelFragment : Fragment() {
+class KernelFragment : Fragment(), ThemeAware {
 
     private lateinit var layout: FragmentKernelBinding // ViewBinding
 
@@ -180,10 +181,9 @@ class KernelFragment : Fragment() {
     }
 
     // Refresh Fragment
-    override fun onResume() {
-        super.onResume()
+    override fun onStart() {
+        super.onStart()
         resetColors()
-        Theme.refresh(activity!!) { if (isAdded && view != null) resetColors() }
         getBestTweaks()
         getDT2W()
         getZramTweaks()
@@ -192,5 +192,16 @@ class KernelFragment : Fragment() {
         getSystemTweaks()
         getIoTweaks()
         getRamTweaks()
+    }
+
+    // Repaint only; nothing here touches root, so opening a tab cannot block
+    override fun onResume() {
+        super.onResume()
+        resetColors()
+    }
+
+    // The activity calls this when the applied profile changed
+    override fun onThemeChanged() {
+        if (isAdded && view != null) resetColors()
     }
 }

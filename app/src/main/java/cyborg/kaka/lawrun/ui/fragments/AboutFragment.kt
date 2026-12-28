@@ -11,10 +11,11 @@ import android.widget.TextView
 import androidx.fragment.app.Fragment
 import cyborg.kaka.lawrun.R
 import cyborg.kaka.lawrun.utils.Theme
+import cyborg.kaka.lawrun.utils.ThemeAware
 import cyborg.kaka.lawrun.databinding.FragmentAboutBinding
 
 
-class AboutFragment : Fragment() {
+class AboutFragment : Fragment(), ThemeAware {
     private lateinit var layout: FragmentAboutBinding // ViewBinding
 
     override fun onCreateView(
@@ -72,9 +73,19 @@ class AboutFragment : Fragment() {
     }
 
     // Refresh Fragment
+    override fun onStart() {
+        super.onStart()
+        resetColors()
+    }
+
+    // Repaint only; nothing here touches root, so opening a tab cannot block
     override fun onResume() {
         super.onResume()
         resetColors()
-        Theme.refresh(activity!!) { if (isAdded && view != null) resetColors() }
+    }
+
+    // The activity calls this when the applied profile changed
+    override fun onThemeChanged() {
+        if (isAdded && view != null) resetColors()
     }
 }

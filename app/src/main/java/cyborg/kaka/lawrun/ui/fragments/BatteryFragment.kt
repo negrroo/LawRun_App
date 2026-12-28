@@ -11,6 +11,7 @@ import com.topjohnwu.superuser.ShellUtils
 import com.topjohnwu.superuser.io.SuFile
 import cyborg.kaka.lawrun.R
 import cyborg.kaka.lawrun.utils.Theme
+import cyborg.kaka.lawrun.utils.ThemeAware
 import cyborg.kaka.lawrun.utils.Theming
 import cyborg.kaka.lawrun.databinding.FragmentBatteryBinding
 import cyborg.kaka.lawrun.utils.Constants
@@ -21,7 +22,7 @@ import cyborg.kaka.lawrun.utils.Constants.PROP_BATTERY_TWEAKS
 import cyborg.kaka.lawrun.utils.Utils
 
 
-class BatteryFragment : Fragment() {
+class BatteryFragment : Fragment(), ThemeAware {
 
     private lateinit var layout: FragmentBatteryBinding // ViewBinding
 
@@ -183,12 +184,22 @@ class BatteryFragment : Fragment() {
     }
 
     // Refresh Fragment
-    override fun onResume() {
-        super.onResume()
+    override fun onStart() {
+        super.onStart()
         resetColors()
-        Theme.refresh(activity!!) { if (isAdded && view != null) resetColors() }
         getAppliedAmps()
         getBatteryThermal()
         getBatteryTweaks()
+    }
+
+    // Repaint only; nothing here touches root, so opening a tab cannot block
+    override fun onResume() {
+        super.onResume()
+        resetColors()
+    }
+
+    // The activity calls this when the applied profile changed
+    override fun onThemeChanged() {
+        if (isAdded && view != null) resetColors()
     }
 }

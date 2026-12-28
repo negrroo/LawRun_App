@@ -20,6 +20,7 @@ import android.widget.Toast
 import androidx.fragment.app.Fragment
 import cyborg.kaka.lawrun.R
 import cyborg.kaka.lawrun.utils.Theme
+import cyborg.kaka.lawrun.utils.ThemeAware
 import cyborg.kaka.lawrun.utils.Theming
 import cyborg.kaka.lawrun.databinding.FragmentStatsBinding
 import cyborg.kaka.lawrun.services.FPS
@@ -33,7 +34,7 @@ import java.util.concurrent.Executors
  * Statistics tab: battery and FPS in one compact card, CPU with the core grid,
  * and the top four apps. No long lists, everything in the app's own card style.
  */
-class StatsFragment : Fragment() {
+class StatsFragment : Fragment(), ThemeAware {
 
     private lateinit var layout: FragmentStatsBinding // ViewBinding
 
@@ -84,7 +85,6 @@ class StatsFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         resetColors()
-        Theme.refresh(activity!!) { if (isAdded && view != null) resetColors() }
         getFPSMeter()
         handler.post(cpuRunnable)
         handler.post(appsRunnable)
@@ -255,5 +255,10 @@ class StatsFragment : Fragment() {
         tv.setTextColor(ctx.getColor(R.color.text_dark))
         tv.textSize = 14f
         return tv
+    }
+
+    // The activity calls this when the applied profile changed
+    override fun onThemeChanged() {
+        if (isAdded && view != null) resetColors()
     }
 }

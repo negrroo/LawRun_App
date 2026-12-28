@@ -1,55 +1,47 @@
 package cyborg.kaka.lawrun.utils
 
 import android.content.Context
-import android.os.Handler
-import android.os.Looper
 import cyborg.kaka.lawrun.R
 
+/** A screen that repaints itself when the applied profile changes. */
+interface ThemeAware {
+    fun onThemeChanged()
+}
+
 /**
- * The active profile's colour, cached.
+ * The active profile's colour, kept in memory.
  *
- * Reading the profile means a root shell call, and a shell call on the main
- * thread is what froze the app: every screen asked for the colour while it was
- * being drawn. The profile id is now cached, the shell read happens on a
- * background thread, and screens paint from the cache immediately and repaint
- * when a fresh value arrives.
+ * The old app read the profile once and stored the result in a hidden TextView
+ * that every screen then read back, so only one place ever paid for the root
+ * call. This keeps that shape: MainActivity does the one read, off the main
+ * thread, and every screen paints from the value cached here. Nothing on a
+ * screen ever runs a shell command, so opening a tab cannot block the UI.
  */
 object Theme {
 
-    private const val PROP = "persist.lawrun.profile"
+    const val PROP = "persist.lawrun.profile"
+
+    /** Last known applied profile, "1" until the activity has read it. */
+    @Volatile
+    var profileId: String = "1"
+        private set
 
     @Volatile
-    private var profileId: String? = null
+    private var cached: Int = 0
 
-    @Volatile
-    private var refreshing = false
-
-    private val main = Handler(Looper.getMainLooper())
-
-    /** Never blocks: uses the last known profile, Default until the first read lands. */
-    fun current(ctx: Context): Int = colorFor(ctx, profileId ?: "1")
-
-    /** Set from the tap that changed the profile, so the whole app follows at once. */
-    fun setProfile(id: String) {
+    /** Called from the one place that read the profile, and from a profile tap. */
+    fun set(id: String) {
         profileId = id
+        cached = 0
     }
 
-    /** Read the profile off the main thread and tell the caller when it changed. */
-    fun refresh(ctx: Context, onChanged: () -> Unit) {
-        if (refreshing) return
-        refreshing = true
-        Thread {
-            val id = try {
-                Utils.getProp(PROP)
-            } catch (t: Throwable) {
-                ""
-            }
-            refreshing = false
-            if (id.isNotEmpty() && id != profileId) {
-                profileId = id
-                main.post { onChanged() }
-            }
-        }.start()
+    /** Never blocks and never runs a shell command. */
+    fun current(ctx: Context): Int {
+        val c = cached
+        if (c != 0) return c
+        val fresh = colorFor(ctx, profileId)
+        cached = fresh
+        return fresh
     }
 
     private fun colorFor(ctx: Context, id: String): Int = when (id) {
