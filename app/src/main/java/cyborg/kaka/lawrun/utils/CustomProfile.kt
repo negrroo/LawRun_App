@@ -136,10 +136,17 @@ object CustomProfile {
         val moduleInstalled = dirExists(MODULE_DIR)
         val enabled = exists(ENABLE_FILE) && read(ENABLE_FILE).contains("CustomProfile = 1")
 
+        val moduleProp = read("$MODULE_DIR/module.prop")
+        val moduleVersion = moduleProp.split("\n")
+            .firstOrNull { it.startsWith("version=") }?.substringAfter("version=") ?: "unknown"
+        val enableRaw = read(ENABLE_FILE)
+        val logTail = sh("tail -n 3 '$LR/Profiles/log.txt' 2>/dev/null")
+
         val report = buildString {
             append("root: ").append(if (root) id.ifEmpty { "yes" } else "NOT granted").append('\n')
-            append("module: ").append(if (moduleInstalled) "installed" else "missing").append('\n')
-            append("custom enabled: ").append(enabled).append('\n')
+            append("module: ").append(if (moduleInstalled) "installed, version $moduleVersion" else "missing").append('\n')
+            append("custom enabled: ").append(enabled)
+                .append(" (Enable file: ").append(if (enableRaw.isEmpty()) "absent" else "\"" + enableRaw + "\"").append(")").append('\n')
             append("little dir: ").append(little ?: "not found").append('\n')
             append("big dir: ").append(big ?: "not found").append('\n')
             append("gpu dir: ").append(gpu ?: "not found").append('\n')
@@ -155,6 +162,9 @@ object CustomProfile {
                 append(f.label).append(": saved=").append(saved[f] ?: "-")
                     .append(" live=").append(current[f] ?: "-").append('\n')
             }
+            append("msm_performance cpu_min_freq: ").append(read(MSM_MIN).ifEmpty { "not exposed" }).append('\n')
+            append("msm_performance cpu_max_freq: ").append(read(MSM_MAX).ifEmpty { "not exposed" }).append('\n')
+            append("module log tail: ").append(logTail.ifEmpty { "empty" }).append('\n')
         }
 
         return Snapshot(
@@ -191,6 +201,81 @@ object CustomProfile {
         }
 
     // ---------------------------------------------------------------- writes
+
+    /** Where each value lives in the live kernel, resolved once per call. */
+    fun liveNodes(): Map<Field, String> {
+        val little = firstDir("/sys/devices/system/cpu/cpufreq/policy0", "/sys/devices/system/cpu/cpu0/cpufreq")
+        val big = firstDir("/sys/devices/system/cpu/cpufreq/policy4", "/sys/devices/system/cpu/cpu4/cpufreq")
+        val gpu = firstDir("/sys/class/kgsl/kgsl-3d0")?.let { "$it/devfreq" }
+            ?: firstDir("/sys/class/devfreq/gpufreq")
+        val schedNodes = sh("for f in /sys/block/*/queue/scheduler; do echo \"\$f\"; done")
+            .split("\n").map { it.trim() }.filter { it.isNotEmpty() }
+        val schedNode = schedNodes
+            .filterNot { n ->
+                n.contains("/loop") || n.contains("/ram") || n.contains("/dm-") || n.contains("/zram")
+            }
+            .map { n -> n to tokens(read(n)) }
+            .filter { it.second.size > 1 }
+            .maxByOrNull { it.second.size }?.first
+            ?: schedNodes.firstOrNull() ?: ""
+        val map = HashMap<Field, String>()
+        Field.values().forEach { f ->
+            val path = currentNode(f, little, big, gpu, schedNode)
+            if (path.isNotEmpty()) map[f] = path
+        }
+        return map
+    }
+
+    /**
+     * Write the values straight into the kernel, in an order that cannot clamp
+     * itself: maximums first, then minimums. Some Qualcomm kernels also keep a
+     * floor in msm_performance, which perfd reapplies, so that is set too when
+     * the kernel exposes it. Returns a plain log of what was written and what
+     * the kernel answered, for the Report button.
+     */
+    fun forceApply(values: Map<Field, String>): List<String> {
+        val log = ArrayList<String>()
+        val nodes = liveNodes()
+        val order = listOf(
+            Field.GPU_MAX, Field.BIG_MAX, Field.LITTLE_MAX,
+            Field.BIG_MIN, Field.LITTLE_MIN, Field.GPU_MIN,
+            Field.CPU_GOV, Field.GPU_GOV, Field.SCHED, Field.TCP
+        )
+        order.forEach { f ->
+            val v = values[f] ?: return@forEach
+            val node = nodes[f] ?: return@forEach
+            writeFile(node, v)
+            log.add("wrote ${f.label} = $v to $node (reads back " + read(node) + ")")
+        }
+        // msm_performance floor/ceiling, format "cluster:freq cluster:freq"
+        val msmMin = read(MSM_MIN)
+        if (msmMin.isNotEmpty()) {
+            log.add("msm_performance cpu_min_freq = $msmMin")
+            val wanted = mapOf(
+                "0" to values[Field.LITTLE_MIN],
+                "4" to values[Field.BIG_MIN],
+                "6" to values[Field.BIG_MIN],
+                "7" to values[Field.BIG_MIN]
+            )
+            val parts = msmMin.split(" ").mapNotNull { part ->
+                val bits = part.split(":")
+                if (bits.size != 2) return@mapNotNull null
+                val want = wanted[bits[0]] ?: return@mapNotNull null
+                bits[0] + ":" + want
+            }
+            if (parts.isNotEmpty()) {
+                val rewritten = parts.joinToString(" ")
+                writeFile(MSM_MIN, rewritten)
+                log.add("msm_performance cpu_min_freq set to $rewritten (reads back " + read(MSM_MIN) + ")")
+            }
+        } else {
+            log.add("msm_performance cpu_min_freq not exposed on this kernel")
+        }
+        return log
+    }
+
+    private const val MSM_MIN = "/sys/module/msm_performance/parameters/cpu_min_freq"
+    private const val MSM_MAX = "/sys/module/msm_performance/parameters/cpu_max_freq"
 
     fun saveValue(field: Field, value: String) = writeFile(field.file, value)
 

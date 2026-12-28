@@ -34,6 +34,7 @@ class CustomProfileFragment : Fragment() {
     private var snapshot: CustomProfile.Snapshot? = null
     private var busy = false
     private var lastOutcome: String? = null
+    private val forceLog = ArrayList<String>()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -225,6 +226,7 @@ class CustomProfileFragment : Fragment() {
             return
         }
         busy = true
+        forceLog.clear()
         layout.btnApply.isEnabled = false
         layout.tvResult.text = "Applying..."
         Thread {
@@ -233,6 +235,14 @@ class CustomProfileFragment : Fragment() {
                 CustomProfile.setEnabled(true)
                 setProp(PROP_APPLIED_PROFILE, "1")
                 CustomProfile.applyNow()
+                // The module writes the files; the app then makes sure the kernel
+                // really holds the chosen values instead of leaving a floor behind.
+                val wanted = LinkedHashMap<Field, String>()
+                Field.values().forEach { f ->
+                    val v = chosen[f] ?: CustomProfile.probe().saved[f] ?: ""
+                    if (v.isNotEmpty()) wanted[f] = v
+                }
+                CustomProfile.forceApply(wanted).forEach { line -> forceLog.add(line) }
             } catch (t: Throwable) {
                 // the re-read below reports the real state either way
             }
@@ -267,7 +277,8 @@ class CustomProfileFragment : Fragment() {
                 val report = verify(settled)
                 lastOutcome = report.lineSequence().firstOrNull() ?: "Applied."
                 render(settled)
-                layout.tvResult.text = report
+                layout.tvResult.text = if (forceLog.isEmpty()) report
+                    else report + "\n\nWhat the app wrote itself:\n" + forceLog.joinToString("\n")
             }
         }.start()
     }
