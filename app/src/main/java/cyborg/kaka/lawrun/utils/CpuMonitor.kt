@@ -55,14 +55,32 @@ object CpuMonitor {
         }.sortedBy { it.core }
     }
 
-    // Highest sane value across thermal zones (degrees C)
+    // Anchored match for CPU/SoC sensor zone types. Unanchored substrings are
+    // unsafe ("soc" also matches battery fuel-gauge labels like "battery_soc"),
+    // so anything not anchored here (PMIC, battery, charger, modem, skin, GPU,
+    // fuel gauge, ...) is excluded; when provenance is ambiguous we show nothing.
+    private val CPU_ZONE_PATTERN =
+        Regex("^(cpu|kryo|soc[0-9_.\\-]|apc[0-9_.\\-]|cluster[0-9_.\\-]|big[0-9_.\\-]|little[0-9_.\\-])")
+
+    // Highest plausible CPU/SoC zone value (degrees C). 0.0 when no credible
+    // CPU sensor exists, so the UI shows "Temp: --" instead of a wrong number.
+    // Zone temps are millidegree Celsius per the kernel thermal sysfs ABI.
     private fun sampleTemp(): Double {
         val script =
-            "for z in /sys/class/thermal/thermal_zone*; do cat \$z/temp 2>/dev/null; done"
+            "for z in /sys/class/thermal/thermal_zone*; do t=\$(cat \$z/type 2>/dev/null); v=\$(cat \$z/temp 2>/dev/null); echo \"\$t \$v\"; done"
         return run(script)
-            .mapNotNull { it.trim().toDoubleOrNull() }
-            .filter { it in -50000.0..150000.0 }
+            .mapNotNull { line ->
+                val s = line.trim().split(Regex("\\s+"), limit = 2)
+                if (s.size != 2) return@mapNotNull null
+                val type = s[0].toLowerCase()
+                if (!CPU_ZONE_PATTERN.containsMatchIn(type)) return@mapNotNull null
+                val v = s[1].toDoubleOrNull() ?: return@mapNotNull null
+                // plausible range for a running SoC only: 5..125 C (millidegree)
+                if (v !in 5000.0..125000.0) return@mapNotNull null
+                v
+            }
             .maxOrNull()
             ?.div(1000.0) ?: 0.0
     }
 }
+
