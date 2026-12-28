@@ -136,7 +136,12 @@ class CustomProfileFragment : Fragment(), Repaints {
             row.findViewById<TextView>(R.id.tv_label).text = field.label
             val value = row.findViewById<TextView>(R.id.tv_value)
             val shown = snap.effective(field, chosen)
-            value.text = CustomProfile.display(field, shown)
+            var text = CustomProfile.display(field, shown)
+            // Say it plainly when the kernel does not offer the stored choice
+            if (field == Field.SCHED && shown.isNotEmpty() && !snap.values(field).contains(shown)) {
+                text += " (not offered by this kernel)"
+            }
+            value.text = text
             if (shown.isEmpty()) value.setTextColor(requireContext().getColor(R.color.text_dark))
             else value.setTextColor(profileColor())
             row.setOnClickListener { pick(field) }

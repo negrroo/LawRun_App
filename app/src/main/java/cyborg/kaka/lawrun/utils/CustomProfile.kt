@@ -109,9 +109,11 @@ object CustomProfile {
             tokens(read(q)).map { it.replace("[", "").replace("]", "") }.filter { it.isNotEmpty() }
         }
         val scheds = queueOptions.values.flatten().distinct().sorted()
+        val storageNode = storageSchedNode()
         val schedNode = queues
             .filter { (queueOptions[it]?.size ?: 0) > 1 }
             .maxByOrNull { queueOptions[it]!!.size }
+            ?: queues.firstOrNull { it == storageNode }
             ?: queues.firstOrNull { q ->
                 q.contains("/sd") || q.contains("/mmcblk") || q.contains("/ufs")
             }
@@ -135,8 +137,12 @@ object CustomProfile {
         val enabled = exists(ENABLE_FILE) && read(ENABLE_FILE).contains("CustomProfile = 1")
 
         val moduleProp = read("$MODULE_DIR/module.prop")
-        val moduleVersion = moduleProp.split("\n")
-            .firstOrNull { it.startsWith("version=") }?.substringAfter("version=") ?: "unknown"
+        val moduleLines = moduleProp.split("\n").map { it.trim() }
+        val moduleVersion = moduleLines.firstOrNull { it.startsWith("version=") }
+            ?.substringAfter("version=")?.trim()?.takeIf { it.isNotEmpty() }
+            ?: moduleLines.firstOrNull { it.startsWith("versionCode=") }
+                ?.substringAfter("versionCode=")?.trim()?.let { "code $it" }
+            ?: "unknown"
         val enableRaw = read(ENABLE_FILE)
         val logTail = sh("tail -n 3 '$LR/Profiles/log.txt' 2>/dev/null")
 
@@ -155,6 +161,13 @@ object CustomProfile {
             append("gpu freqs: ").append(gpuFreqs.size).append('\n')
             append("gpu governors: ").append(gpuGovs.joinToString(" ")).append('\n')
             append("schedulers: ").append(scheds.joinToString(" ")).append('\n')
+            saved[Field.SCHED]?.let { want ->
+                if (!scheds.contains(want)) {
+                    append("scheduler note: this kernel does not offer \"").append(want)
+                        .append("\"; offered: ").append(scheds.joinToString(" ").ifEmpty { "none" })
+                        .append('\n')
+                }
+            }
             append("tcp available: ").append(tcpAvail.joinToString(" ")).append('\n')
             Field.values().forEach { f ->
                 append(f.label).append(": saved=").append(saved[f] ?: "-")
@@ -163,6 +176,11 @@ object CustomProfile {
             append("msm_performance cpu_min_freq: ").append(read(MSM_MIN).ifEmpty { "not exposed" }).append('\n')
             append("msm_performance cpu_max_freq: ").append(read(MSM_MAX).ifEmpty { "not exposed" }).append('\n')
             append("module log tail: ").append(logTail.ifEmpty { "empty" }).append('\n')
+            if (enabled && logTail.contains("FAILED")) {
+                append("note: the module log checks the device against its own preset. ")
+                append("It does not read these custom values, so FAILED there is expected ")
+                append("while a custom value differs from the preset.\n")
+            }
         }
 
         return Snapshot(
@@ -182,6 +200,28 @@ object CustomProfile {
             current = current,
             report = report
         )
+    }
+
+    /**
+     * The queue of the disk that actually holds /data. zram and loop queues come
+     * first or last in /sys/block and offer nothing but "none", so picking by
+     * name alone can land on a RAM disk instead of the phone's storage.
+     */
+    private fun storageSchedNode(): String {
+        val src = sh("awk '\$2==\"/data\"{print \$1}' /proc/mounts 2>/dev/null").trim()
+        val base = src.substringAfterLast('/')
+        if (base.isEmpty()) return ""
+        val candidates = listOf(
+            base,
+            base.replace(Regex("p\\d+$"), ""),
+            base.replace(Regex("\\d+$"), "")
+        ).distinct()
+        for (name in candidates) {
+            if (name.isEmpty()) continue
+            val node = "/sys/block/$name/queue/scheduler"
+            if (exists(node)) return node
+        }
+        return ""
     }
 
     private fun schedQueues(): List<String> =
