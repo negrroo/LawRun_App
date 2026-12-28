@@ -131,7 +131,10 @@ class CustomProfileFragment : Fragment(), Repaints {
         }
         // Say it plainly when the kernel does not offer the stored I/O scheduler
         val wantedSched = snap.effective(Field.SCHED, chosen)
-        if (wantedSched.isNotEmpty() && !snap.values(Field.SCHED).contains(wantedSched)) {
+        if (snap.values(Field.SCHED).isEmpty()) {
+            layout.tvStatus.text = layout.tvStatus.text.toString() +
+                " No storage disk is visible to the app, so I/O cannot be set here."
+        } else if (wantedSched.isNotEmpty() && !snap.values(Field.SCHED).contains(wantedSched)) {
             layout.tvStatus.text = layout.tvStatus.text.toString() +
                 " This kernel does not offer \"" + wantedSched + "\" for I/O."
         }

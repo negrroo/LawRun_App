@@ -108,16 +108,21 @@ object CustomProfile {
         val queueOptions = queues.associateWith { q ->
             tokens(read(q)).map { it.replace("[", "").replace("]", "") }.filter { it.isNotEmpty() }
         }
-        val scheds = queueOptions.values.flatten().distinct().sorted()
+        val realQueues = queues.filterNot { virtualQueue(it) }
+        val realScheds = realQueues.mapNotNull { queueOptions[it] }.flatten().distinct().sorted()
+        // If no real disk is visible at all, still offer something rather than an
+        // empty screen, but the report says so.
+        val scheds = realScheds.ifEmpty { queueOptions.values.flatten().distinct().sorted() }
         val storageNode = storageSchedNode()
-        val schedNode = queues
+        // Never take the choice from a RAM or loop disk: it only ever offers "none"
+        val schedNode = realQueues
             .filter { (queueOptions[it]?.size ?: 0) > 1 }
             .maxByOrNull { queueOptions[it]!!.size }
-            ?: queues.firstOrNull { it == storageNode }
-            ?: queues.firstOrNull { q ->
+            ?: realQueues.firstOrNull { it == storageNode }
+            ?: realQueues.firstOrNull { q ->
                 q.contains("/sd") || q.contains("/mmcblk") || q.contains("/ufs")
             }
-            ?: queues.firstOrNull() ?: ""
+            ?: realQueues.firstOrNull() ?: ""
 
         val littleFreqs = little?.let { tokens(read("$it/scaling_available_frequencies")) } ?: emptyList()
         val bigFreqs = big?.let { tokens(read("$it/scaling_available_frequencies")) } ?: emptyList()
@@ -160,7 +165,9 @@ object CustomProfile {
             append("cpu governors: ").append(cpuGovs.joinToString(" ")).append('\n')
             append("gpu freqs: ").append(gpuFreqs.size).append('\n')
             append("gpu governors: ").append(gpuGovs.joinToString(" ")).append('\n')
-            append("schedulers: ").append(scheds.joinToString(" ")).append('\n')
+            append("real block queues: ").append(realQueues.size)
+                .append(if (realQueues.isEmpty()) " (none visible from the app)" else "").append('\n')
+            append("schedulers: ").append(scheds.joinToString(" ").ifEmpty { "none" }).append('\n')
             queueOptions.entries.take(10).forEach { (q, opts) ->
                 append("  ").append(q).append(" -> ").append(opts.joinToString(" ").ifEmpty { "unreadable" })
                     .append('\n')
@@ -233,15 +240,40 @@ object CustomProfile {
      * through /sys/class/block or /sys/devices, and a glob that misses them
      * leaves only the RAM and loop queues, which offer nothing but "none".
      */
+    /** RAM disks, loop devices and mappers are never the phone's storage. */
+    private fun virtualQueue(path: String): Boolean =
+        path.contains("/loop") || path.contains("/zram") || path.contains("/ram") ||
+            path.contains("/dm-") || path.contains("/md")
+
+    /**
+     * The queue of the device behind a mount, reached through /sys/dev/block.
+     * This does not depend on /sys/block listing anything at all, which is the
+     * case on his phone, and it follows a mapper down to the real disk.
+     */
+    private fun mountQueue(point: String): String {
+        val majmin = sh("awk '\\$5==\"$point\"{print \\$3}' /proc/self/mountinfo 2>/dev/null")
+            .trim().lineSequence().firstOrNull() ?: return ""
+        if (majmin.isEmpty()) return ""
+        val direct = "/sys/dev/block/$majmin/queue/scheduler"
+        if (exists(direct)) return direct
+        return sh("ls -d /sys/dev/block/$majmin/slaves/*/queue/scheduler 2>/dev/null | head -1").trim()
+    }
+
     private fun schedQueues(): List<String> {
         val found = LinkedHashSet<String>()
         listOf(
             "ls -d /sys/block/*/queue/scheduler 2>/dev/null",
             "ls -d /sys/class/block/*/queue/scheduler 2>/dev/null",
-            "find /sys/devices -maxdepth 10 -name scheduler -path '*/queue/scheduler' 2>/dev/null | head -30"
+            "find /sys/devices -maxdepth 10 -name scheduler -path '*/queue/scheduler' 2>/dev/null | head -30",
+            "nsenter -t 1 -m -- ls -d /sys/block/*/queue/scheduler 2>/dev/null"
         ).forEach { cmd ->
             sh(cmd).split("\n").map { it.trim() }.filter { it.isNotEmpty() }
                 .forEach { found.add(it) }
+        }
+        // The device behind /data, reached without /sys/block at all
+        listOf("/data", "/").forEach { point ->
+            val node = mountQueue(point)
+            if (node.isNotEmpty()) found.add(node)
         }
         // One entry per real queue: /sys/block and /sys/devices are the same file
         val byReal = LinkedHashMap<String, String>()
