@@ -15,6 +15,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import com.topjohnwu.superuser.internal.Utils
+import cyborg.kaka.lawrun.ui.MainActivity
+import cyborg.kaka.lawrun.utils.Repaints
 import cyborg.kaka.lawrun.utils.Theming
 import cyborg.kaka.lawrun.BuildConfig
 import cyborg.kaka.lawrun.R
@@ -33,7 +35,9 @@ import cyborg.kaka.lawrun.utils.Utils.setProp
 import kotlin.math.abs
 
 
-class ProfilesFragment : Fragment() {
+class ProfilesFragment : Fragment(), Repaints {
+
+    private var lastThemeColor = 0
 
     lateinit var layout: FragmentProfilesBinding // ViewBinding
 
@@ -238,6 +242,13 @@ class ProfilesFragment : Fragment() {
 
         // Color PlaceHolder For Other Views
         tabColorHolder.setTextColor(themeColor)
+
+        // The other screens painted before this colour was known; repaint them
+        // now, and again whenever the colour actually changes. View work only.
+        if (themeColor != lastThemeColor) {
+            lastThemeColor = themeColor
+            (activity as? MainActivity)?.repaintPages()
+        }
         // Bars, switches and buttons follow the active profile colour too
         runCatching { Theming.tint(layout.root, themeColor) }
     }
@@ -271,5 +282,10 @@ class ProfilesFragment : Fragment() {
     override fun setUserVisibleHint(isVisibleToUser: Boolean) {
         super.setUserVisibleHint(isVisibleToUser)
         if (isVisibleToUser && isAdded && view != null) resetColors()
+    }
+
+    // Called when the applied profile colour changes
+    override fun repaint() {
+        if (isAdded && view != null) resetColors()
     }
 }

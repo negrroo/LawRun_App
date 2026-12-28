@@ -8,11 +8,11 @@ android {
     buildToolsVersion "30.0.3"
 
     defaultConfig {
-        applicationId "cyborg.kaka.lawrun.test"
+        applicationId "cyborg.kaka.lawrun"
         minSdkVersion 21
         targetSdkVersion 30
-        versionCode 26
-        versionName "1.10-test15"
+        versionCode 11
+        versionName "1.9.1"
         resConfigs "en"
         resConfigs "xxhdpi"
     }

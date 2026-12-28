@@ -10,6 +10,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
+import cyborg.kaka.lawrun.utils.Repaints
 import cyborg.kaka.lawrun.utils.Theming
 import cyborg.kaka.lawrun.R
 import cyborg.kaka.lawrun.databinding.FragmentCustomProfileBinding
@@ -28,7 +29,7 @@ import cyborg.kaka.lawrun.utils.Constants.PROP_APPLIED_PROFILE
  * Every value is checked by reading the kernel back, and a one-tap Report shows
  * what the shell actually saw, so a broken device can be diagnosed from a photo.
  */
-class CustomProfileFragment : Fragment() {
+class CustomProfileFragment : Fragment(), Repaints {
 
     private lateinit var layout: FragmentCustomProfileBinding
     private val main = Handler(Looper.getMainLooper())
@@ -64,14 +65,28 @@ class CustomProfileFragment : Fragment() {
         if (snapshot != null) load(layout.tvStatus.text.toString())
     }
 
+    /** The colour the Profiles screen stored, without asking root for it. */
+    private fun profileColor(): Int {
+        val act = activity ?: return 0
+        return act.findViewById<TextView>(R.id.tab_color_holder).textColors.defaultColor
+    }
+
     /** This screen follows the active profile colour like every other one. */
     private fun applyTheme() {
-        val act = activity ?: return
+        if (activity == null) return
         runCatching {
-            val holder = act.findViewById<TextView>(R.id.tab_color_holder)
-            val themeColor = holder.textColors.defaultColor
+            val themeColor = profileColor()
             Theming.tint(layout.root, themeColor)
+            for (i in 0 until layout.rowsContainer.childCount) {
+                layout.rowsContainer.getChildAt(i)
+                    .findViewById<TextView>(R.id.tv_value)?.setTextColor(themeColor)
+            }
         }
+    }
+
+    // Called when the applied profile colour changes
+    override fun repaint() {
+        if (isAdded && view != null) applyTheme()
     }
 
     // ------------------------------------------------------------- reading
@@ -115,6 +130,7 @@ class CustomProfileFragment : Fragment() {
             val shown = snap.effective(field, chosen)
             value.text = CustomProfile.display(field, shown)
             if (shown.isEmpty()) value.setTextColor(requireContext().getColor(R.color.text_dark))
+            else value.setTextColor(profileColor())
             row.setOnClickListener { pick(field) }
             layout.rowsContainer.addView(row)
         }

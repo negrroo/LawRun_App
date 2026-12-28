@@ -32,6 +32,31 @@ class StartupTest {
     }
 
     @Test
+    fun everyScreenTakesTheActiveProfileColour() {
+        val activity = Robolectric.buildActivity(MainActivity::class.java)
+            .create().start().resume().visible().get()
+
+        // The fake root shell answers profile 2, which is the Battery profile
+        val green = activity.getColor(R.color.battery_1800ma)
+        val holder = activity.findViewById<TextView>(R.id.tab_color_holder)
+        assertEquals("Profiles must store the profile colour", green, holder.textColors.defaultColor)
+
+        // Every screen that paints its own titles must have taken that colour,
+        // even though they painted before the Profiles screen knew it
+        val kernelTitle = activity.findViewById<TextView>(R.id.tv_dt2w)
+        assertEquals("Kernel titles must follow the profile", green, kernelTitle.currentTextColor)
+
+        val batteryTitle = activity.findViewById<TextView>(R.id.tv_battery_tweaks)
+        assertEquals("Battery titles must follow the profile", green, batteryTitle.currentTextColor)
+
+        val gameTitle = activity.findViewById<TextView>(R.id.tv_gpu_tweaks)
+        assertEquals("Game titles must follow the profile", green, gameTitle.currentTextColor)
+
+        val statsTitle = activity.findViewById<TextView>(R.id.tv_cpu_monitor_title)
+        assertEquals("Statistics titles must follow the profile", green, statsTitle.currentTextColor)
+    }
+
+    @Test
     fun mainScreenBuildsEveryTabAndDraws() {
         val activity = Robolectric.buildActivity(MainActivity::class.java)
             .create().start().resume().visible().get()

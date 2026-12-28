@@ -9,6 +9,7 @@ import cyborg.kaka.lawrun.R
 import cyborg.kaka.lawrun.databinding.ActivityMainBinding
 import cyborg.kaka.lawrun.ui.fragments.*
 import cyborg.kaka.lawrun.ui.fragments.adapters.FragmentsPagerAdapter
+import cyborg.kaka.lawrun.utils.Repaints
 
 class MainActivity : AppCompatActivity() {
 
@@ -99,6 +100,17 @@ class MainActivity : AppCompatActivity() {
 
         // Set Adapter
         layout.mainViewPager.adapter = pagerAdapter
+    }
+
+    /**
+     * Repaint every screen from the colour the Profiles screen has just stored.
+     * View work only: nothing here touches root, so it cannot hold up the app.
+     */
+    fun repaintPages() {
+        supportFragmentManager.fragments.forEach {
+            if (it is Repaints && it.isAdded && it.view != null) it.repaint()
+        }
+        resetColors()
     }
 
     // Reset To Default Colors

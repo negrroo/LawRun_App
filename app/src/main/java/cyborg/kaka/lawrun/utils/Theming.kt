@@ -13,6 +13,11 @@ import androidx.appcompat.widget.SwitchCompat
  * only known at runtime, so bars, switches and buttons are tinted from code.
  * Pure view work, no shell calls.
  */
+/** A screen that can repaint itself from the stored colour. */
+interface Repaints {
+    fun repaint()
+}
+
 object Theming {
 
     fun tint(view: View, color: Int) {

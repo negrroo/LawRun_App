@@ -9,6 +9,7 @@ import android.widget.TextView
 import androidx.fragment.app.Fragment
 import com.topjohnwu.superuser.ShellUtils
 import com.topjohnwu.superuser.io.SuFile
+import cyborg.kaka.lawrun.utils.Repaints
 import cyborg.kaka.lawrun.utils.Theming
 import cyborg.kaka.lawrun.R
 import cyborg.kaka.lawrun.databinding.FragmentBatteryBinding
@@ -20,7 +21,7 @@ import cyborg.kaka.lawrun.utils.Constants.PROP_BATTERY_TWEAKS
 import cyborg.kaka.lawrun.utils.Utils
 
 
-class BatteryFragment : Fragment() {
+class BatteryFragment : Fragment(), Repaints {
 
     private lateinit var layout: FragmentBatteryBinding // ViewBinding
 
@@ -194,5 +195,10 @@ class BatteryFragment : Fragment() {
     override fun setUserVisibleHint(isVisibleToUser: Boolean) {
         super.setUserVisibleHint(isVisibleToUser)
         if (isVisibleToUser && isAdded && view != null) resetColors()
+    }
+
+    // Called when the applied profile colour changes
+    override fun repaint() {
+        if (isAdded && view != null) resetColors()
     }
 }

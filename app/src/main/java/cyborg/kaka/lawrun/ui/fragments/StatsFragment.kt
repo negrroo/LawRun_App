@@ -18,6 +18,7 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
+import cyborg.kaka.lawrun.utils.Repaints
 import cyborg.kaka.lawrun.utils.Theming
 import cyborg.kaka.lawrun.R
 import cyborg.kaka.lawrun.databinding.FragmentStatsBinding
@@ -32,7 +33,7 @@ import java.util.concurrent.Executors
  * Statistics tab: battery and FPS in one compact card, CPU with the core grid,
  * and the top four apps. No long lists, everything in the app's own card style.
  */
-class StatsFragment : Fragment() {
+class StatsFragment : Fragment(), Repaints {
 
     private lateinit var layout: FragmentStatsBinding // ViewBinding
 
@@ -187,6 +188,7 @@ class StatsFragment : Fragment() {
                 val max = if (core.maxMhz > 0) core.maxMhz else core.mhz
                 pb.progress = if (max > 0) core.mhz * 100 / max else 0
             }
+            runCatching { Theming.tint(chip, profileColor()) }
             row!!.addView(chip)
         }
     }
@@ -240,8 +242,15 @@ class StatsFragment : Fragment() {
             pb.max = maxPct
             pb.progress = proc.cpuPercent
             tvPct.text = "${proc.cpuPercent}%"
+            runCatching { Theming.tint(row, profileColor()) }
             layout.llAppsList.addView(row)
         }
+    }
+
+    /** The colour the Profiles screen stored, without asking root for it. */
+    private fun profileColor(): Int {
+        val act = activity ?: return 0
+        return act.findViewById<TextView>(R.id.tab_color_holder).textColors.defaultColor
     }
 
     private fun makeRow(ctx: Context, text: String): TextView {
@@ -258,5 +267,10 @@ class StatsFragment : Fragment() {
     override fun setUserVisibleHint(isVisibleToUser: Boolean) {
         super.setUserVisibleHint(isVisibleToUser)
         if (isVisibleToUser && isAdded && view != null) resetColors()
+    }
+
+    // Called when the applied profile colour changes
+    override fun repaint() {
+        if (isAdded && view != null) resetColors()
     }
 }
