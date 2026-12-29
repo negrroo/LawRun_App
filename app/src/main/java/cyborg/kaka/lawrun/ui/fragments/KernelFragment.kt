@@ -9,6 +9,8 @@ import android.widget.TextView
 import androidx.fragment.app.Fragment
 import com.topjohnwu.superuser.ShellUtils
 import com.topjohnwu.superuser.io.SuFile
+import cyborg.kaka.lawrun.utils.Repaints
+import cyborg.kaka.lawrun.utils.Theming
 import cyborg.kaka.lawrun.R
 import cyborg.kaka.lawrun.databinding.FragmentKernelBinding
 import cyborg.kaka.lawrun.utils.Constants
@@ -17,7 +19,7 @@ import cyborg.kaka.lawrun.utils.Utils
 import cyborg.kaka.lawrun.utils.Utils.getProp
 
 
-class KernelFragment : Fragment() {
+class KernelFragment : Fragment(), Repaints {
 
     private lateinit var layout: FragmentKernelBinding // ViewBinding
 
@@ -27,6 +29,13 @@ class KernelFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View {
         layout = FragmentKernelBinding.inflate(inflater, container, false)
+
+        // Best Settings Switch
+        layout.switchBestTweaks.setOnCheckedChangeListener { _, isChecked ->
+            if (isChecked) Utils.setProp(Constants.PROP_BEST_TWEAKS, "1")
+            else Utils.setProp(Constants.PROP_BEST_TWEAKS, "0")
+            getBestTweaks()
+        }
 
         // Charging Amps Card OnClick
         layout.switchDt2w.setOnCheckedChangeListener { _, isChecked ->
@@ -98,6 +107,7 @@ class KernelFragment : Fragment() {
         val themeColor = colorHolder.textColors.defaultColor
 
         // Card Default Colors
+        layout.tvBestTweaks.setTextColor(themeColor)
         layout.tvDt2w.setTextColor(themeColor)
         layout.tvZram.setTextColor(themeColor)
         layout.tvTouchTweaks.setTextColor(themeColor)
@@ -105,10 +115,16 @@ class KernelFragment : Fragment() {
         layout.tvSystemTweaks.setTextColor(themeColor)
         layout.tvIoTweaks.setTextColor(themeColor)
         layout.tvRamTweaks.setTextColor(themeColor)
+        // Bars, switches and buttons follow the active profile colour too
+        runCatching { Theming.tint(layout.root, themeColor) }
     }
 
 
     // Initiate DT2W Switch
+    private fun getBestTweaks() {
+        layout.switchBestTweaks.isChecked = Utils.getProp(Constants.PROP_BEST_TWEAKS) == "1"
+    }
+
     private fun getDT2W() {
         if (!SuFile.open(Constants.DT2W_FILE).exists()) {
             layout.cardDt2w.visibility = View.GONE
@@ -159,12 +175,14 @@ class KernelFragment : Fragment() {
         layout.switchSystemTweaks.visibility = View.GONE
         layout.switchIoTweaks.visibility = View.GONE
         layout.switchRamTweaks.visibility = View.GONE
+        layout.switchBestTweaks.visibility = View.GONE
     }
 
     // Refresh Fragment
     override fun onStart() {
         super.onStart()
         resetColors()
+        getBestTweaks()
         getDT2W()
         getZramTweaks()
         getTouchTweaks()
@@ -172,5 +190,18 @@ class KernelFragment : Fragment() {
         getSystemTweaks()
         getIoTweaks()
         getRamTweaks()
+    }
+
+    // Repaint when his tab is opened. The colour comes from the holder the
+    // released app already fills, so this runs no shell command.
+    @Suppress("DEPRECATION")
+    override fun setUserVisibleHint(isVisibleToUser: Boolean) {
+        super.setUserVisibleHint(isVisibleToUser)
+        if (isVisibleToUser && isAdded && view != null) resetColors()
+    }
+
+    // Called when the applied profile colour changes
+    override fun repaint() {
+        if (isAdded && view != null) resetColors()
     }
 }

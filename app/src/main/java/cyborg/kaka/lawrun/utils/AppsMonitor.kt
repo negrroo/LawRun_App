@@ -42,12 +42,35 @@ object AppsMonitor {
         }
         if (second.isEmpty()) return emptyList()
 
-        // HZ is 100 on Android kernels and the window is ~1s, so jiffies delta ~= CPU%
-        val deltas = second.mapNotNull { (pid, t2) ->
+        // HZ is 100 on Android kernels and the window is ~1s, so jiffies delta ~= CPU%.
+        // A busy-phone window only ever has a few processes that moved; on an idle
+        // phone it can be one. The rest of the list is filled with the processes
+        // that used the most CPU since boot, so the card is never nearly empty.
+        val live = second.mapNotNull { (pid, t2) ->
             val t1 = first[pid] ?: return@mapNotNull null
             val d = (t2 - t1).toInt()
             if (d <= 0) null else pid to d
-        }.sortedByDescending { it.second }.take(limit)
+        }.sortedByDescending { it.second }.toMutableList()
+
+        if (live.size < limit) {
+            val uptime = try {
+                Shell.su("cat /proc/uptime").exec().out.firstOrNull()
+                    ?.trim()?.split(" ")?.firstOrNull()?.toDoubleOrNull() ?: 0.0
+            } catch (e: Exception) {
+                0.0
+            }
+            if (uptime > 0) {
+                val taken = live.map { it.first }.toSet()
+                val byUptime = second.mapNotNull { (pid, total) ->
+                    if (pid in taken) return@mapNotNull null
+                    // jiffies / (uptime * HZ) * 100 == total / uptime
+                    val pct = (total / uptime).toInt()
+                    if (pct <= 0) null else pid to pct
+                }.sortedByDescending { it.second }.take(limit - live.size)
+                live.addAll(byUptime)
+            }
+        }
+        val deltas = live.take(limit)
         if (deltas.isEmpty()) return emptyList()
 
         val pids = deltas.joinToString(" ") { it.first.toString() }

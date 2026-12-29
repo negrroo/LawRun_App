@@ -9,11 +9,13 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import cyborg.kaka.lawrun.utils.Repaints
+import cyborg.kaka.lawrun.utils.Theming
 import cyborg.kaka.lawrun.R
 import cyborg.kaka.lawrun.databinding.FragmentAboutBinding
 
 
-class AboutFragment : Fragment() {
+class AboutFragment : Fragment(), Repaints {
     private lateinit var layout: FragmentAboutBinding // ViewBinding
 
     override fun onCreateView(
@@ -67,11 +69,26 @@ class AboutFragment : Fragment() {
         layout.tvUpcoming.setTextColor(themeColor)
         layout.tvContactDevs.setTextColor(themeColor)
         layout.tvSupportUs.setTextColor(themeColor)
+        // Bars, switches and buttons follow the active profile colour too
+        runCatching { Theming.tint(layout.root, themeColor) }
     }
 
     // Refresh Fragment
     override fun onStart() {
         super.onStart()
         resetColors()
+    }
+
+    // Repaint when his tab is opened. The colour comes from the holder the
+    // released app already fills, so this runs no shell command.
+    @Suppress("DEPRECATION")
+    override fun setUserVisibleHint(isVisibleToUser: Boolean) {
+        super.setUserVisibleHint(isVisibleToUser)
+        if (isVisibleToUser && isAdded && view != null) resetColors()
+    }
+
+    // Called when the applied profile colour changes
+    override fun repaint() {
+        if (isAdded && view != null) resetColors()
     }
 }

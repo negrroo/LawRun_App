@@ -4,13 +4,13 @@
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingVertical="6dp">
+    android:paddingVertical="@dimen/secondary_padding">
 
     <ImageView
         android:id="@+id/iv_icon"
-        android:layout_width="30dp"
-        android:layout_height="30dp"
-        android:layout_marginEnd="10dp" />
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginEnd="@dimen/secondary_padding" />
 
     <TextView
         android:id="@+id/tv_name"
@@ -20,14 +20,14 @@
         android:ellipsize="end"
         android:singleLine="true"
         android:textColor="@color/pure_white"
-        android:textSize="14sp" />
+        android:textSize="@dimen/text_small" />
 
     <ProgressBar
         android:id="@+id/pb_app"
         style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="84dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="10dp"
+        android:layout_marginStart="@dimen/secondary_padding"
         android:progressBackgroundTint="@color/divider_dark_semi_trans"
         android:progressTint="@color/e_balance_2800ma" />
 
@@ -35,8 +35,8 @@
         android:id="@+id/tv_pct"
         android:layout_width="56dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
+        android:layout_marginStart="@dimen/secondary_padding"
         android:gravity="end"
         android:textColor="@color/pure_white"
-        android:textSize="14sp" />
+        android:textSize="@dimen/text_small" />
 </LinearLayout>

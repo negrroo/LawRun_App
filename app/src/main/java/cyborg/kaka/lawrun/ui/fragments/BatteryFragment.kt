@@ -9,6 +9,8 @@ import android.widget.TextView
 import androidx.fragment.app.Fragment
 import com.topjohnwu.superuser.ShellUtils
 import com.topjohnwu.superuser.io.SuFile
+import cyborg.kaka.lawrun.utils.Repaints
+import cyborg.kaka.lawrun.utils.Theming
 import cyborg.kaka.lawrun.R
 import cyborg.kaka.lawrun.databinding.FragmentBatteryBinding
 import cyborg.kaka.lawrun.utils.Constants
@@ -19,9 +21,10 @@ import cyborg.kaka.lawrun.utils.Constants.PROP_BATTERY_TWEAKS
 import cyborg.kaka.lawrun.utils.Utils
 
 
-class BatteryFragment : Fragment() {
+class BatteryFragment : Fragment(), Repaints {
 
-    private lateinit var layout: FragmentBatteryBinding // ViewBinding
+    private lateinit var layout: FragmentBatteryBinding
+    private var appliedAmps: String? = null // ViewBinding
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -74,7 +77,10 @@ class BatteryFragment : Fragment() {
         ShellUtils.fastCmd("echo " + amps + "000 > " + CHARGING_MAX_FILE)
         ShellUtils.fastCmd("chmod 444 $CHARGING_MAX_FILE")
 
-        // Update Views
+        // Keep the row he picked highlighted from the moment he picks it, then
+        // confirm against the device. The highlight is view work, so a repaint
+        // of this screen cannot lose it.
+        appliedAmps = amps.toString() + "000"
         resetColors()
         getAppliedAmps()
     }
@@ -106,6 +112,11 @@ class BatteryFragment : Fragment() {
         layout.chargingSpeed.setTextColor(themeColor)
         layout.tvBatteryThermalRemover.setTextColor(themeColor)
         layout.tvBatteryTweaks.setTextColor(themeColor)
+        // Bars, switches and buttons follow the active profile colour too
+        runCatching { Theming.tint(layout.root, themeColor) }
+
+        // Repainting resets the cards, so put the active charging row back
+        highlightAmps()
     }
 
 
@@ -114,10 +125,18 @@ class BatteryFragment : Fragment() {
         if (!SuFile.open(CHARGING_MAX_FILE).exists() || ShellUtils.fastCmd("cat $CHARGING_MAX_FILE")
                 .toInt() < 1200000
         ) {
+            appliedAmps = null
             layout.cardChargingSpeed.visibility = View.GONE
             return
         }
-        when (ShellUtils.fastCmd("cat $CHARGING_MAX_FILE")) {
+        appliedAmps = ShellUtils.fastCmd("cat $CHARGING_MAX_FILE")
+        highlightAmps()
+    }
+
+    // Paint the row the device is actually using, without asking root again
+    private fun highlightAmps() {
+        val amps = appliedAmps ?: return
+        when (amps) {
             "1200000" -> {
                 layout.card1200.setCardBackgroundColor(activity!!.getColor(R.color.battery_1200ma))
                 layout.tv1200.setTextColor(activity!!.getColor(R.color.primary_dark))
@@ -183,5 +202,18 @@ class BatteryFragment : Fragment() {
         getAppliedAmps()
         getBatteryThermal()
         getBatteryTweaks()
+    }
+
+    // Repaint when his tab is opened. The colour comes from the holder the
+    // released app already fills, so this runs no shell command.
+    @Suppress("DEPRECATION")
+    override fun setUserVisibleHint(isVisibleToUser: Boolean) {
+        super.setUserVisibleHint(isVisibleToUser)
+        if (isVisibleToUser && isAdded && view != null) resetColors()
+    }
+
+    // Called when the applied profile colour changes
+    override fun repaint() {
+        if (isAdded && view != null) resetColors()
     }
 }

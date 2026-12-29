@@ -4,7 +4,6 @@ import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -19,27 +18,29 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
+import cyborg.kaka.lawrun.utils.Repaints
+import cyborg.kaka.lawrun.utils.Theming
 import cyborg.kaka.lawrun.R
 import cyborg.kaka.lawrun.databinding.FragmentStatsBinding
 import cyborg.kaka.lawrun.services.FPS
 import cyborg.kaka.lawrun.services.FPSTile
 import cyborg.kaka.lawrun.utils.AppsMonitor
-import cyborg.kaka.lawrun.utils.Constants
 import cyborg.kaka.lawrun.utils.CpuMonitor
-import cyborg.kaka.lawrun.utils.Utils
-import cyborg.kaka.lawrun.utils.Constants.PROP_LAWRUN_SUPPORT
-import cyborg.kaka.lawrun.utils.Utils.getProp
 import java.util.concurrent.Executors
 
 
-class StatsFragment : Fragment() {
+/**
+ * Statistics tab: battery and FPS in one compact card, CPU with the core grid,
+ * and the top four apps. No long lists, everything in the app's own card style.
+ */
+class StatsFragment : Fragment(), Repaints {
 
     private lateinit var layout: FragmentStatsBinding // ViewBinding
 
     private val executor = Executors.newSingleThreadExecutor()
     private val handler = Handler(Looper.getMainLooper())
 
-    // Refresh CPU Monitor every 1.5s while the tab is visible
+    // Refresh CPU every 1.5s while the tab is visible
     private val cpuRunnable = object : Runnable {
         override fun run() {
             executor.execute {
@@ -52,6 +53,15 @@ class StatsFragment : Fragment() {
         }
     }
 
+    // Top apps every 3s
+    private val appsRunnable = object : Runnable {
+        override fun run() {
+            loadApps()
+            handler.postDelayed(this, 3000)
+        }
+    }
+    private var appsBusy = false
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -59,122 +69,95 @@ class StatsFragment : Fragment() {
     ): View {
         layout = FragmentStatsBinding.inflate(inflater, container, false)
 
-        // FPS On/Off Switch
-        layout.switchFpsMeter.setOnCheckedChangeListener { _, isChecked ->
-            if (isChecked) {
-                if (!Settings.canDrawOverlays(activity)) {
-                    val packageName = activity!!.packageName
-                    val intent = Intent(
-                        "android.settings.action.MANAGE_OVERLAY_PERMISSION",
-                        Uri.parse("package:$packageName")
-                    )
-                    activity!!.startActivityForResult(intent, 1)
-                } else {
-                    activity!!.startForegroundService(Intent(activity, FPS::class.java))
-                }
-            } else {
-                activity!!.stopService(Intent(activity, FPS::class.java))
-            }
+        // FPS meter: the row itself toggles the on-screen meter
+        layout.rowFpsMeter.setOnClickListener { toggleFps() }
 
-            // Get FPS Running
-            getFPSMeter()
-        }
-
-        // Battery Monitor Click
-        layout.switchBatteryMonitor.setOnCheckedChangeListener { _, _ ->
-            Toast.makeText(
-                activity,
-                "Currently in beta - Working day/night to add features (Click heart icon on top right corner)",
-                Toast.LENGTH_LONG
-            ).show()
-            layout.switchBatteryMonitor.isChecked = false
-        }
-
-        // Best Tweaks Switch Listener
-        layout.switchBestTweaks.setOnCheckedChangeListener { _, isChecked ->
-            if (isChecked) Utils.setProp(Constants.PROP_BEST_TWEAKS, "1")
-            else Utils.setProp(Constants.PROP_BEST_TWEAKS, "0")
-            getBestTweaks()
-        }
-
-        // Apps Monitor Refresh Click
-        layout.tvToggleApps.setOnClickListener {
-            appsPaused = !appsPaused
-            layout.tvToggleApps.text = if (appsPaused) "PLAY" else "PAUSE"
-        }
-
-        // Check LawRun Support
-        if (getProp(PROP_LAWRUN_SUPPORT) != "1") {
-            disableProfileScreen()
-        }
-
-        // Monitors need root; warn once if missing
+        // Monitors need root; say so once instead of showing empty cards
         if (!CpuMonitor.hasRoot()) {
-            layout.tvCpuUsage.text = "CPU: root required"
+            layout.tvCpuUsage.text = "root required"
             layout.tvCpuTemp.text = ""
-            layout.tvToggleApps.isEnabled = false
         }
 
         return layout.root
     }
 
-    // Reset Colors
+    override fun onResume() {
+        super.onResume()
+        resetColors()
+        getFPSMeter()
+        handler.post(cpuRunnable)
+        handler.post(appsRunnable)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        handler.removeCallbacks(cpuRunnable)
+        handler.removeCallbacks(appsRunnable)
+    }
+
+    // ------------------------------------------------------------- colours
+
     private fun resetColors() {
-        // GetTheme Color
         val mainContainer: LinearLayout = activity!!.findViewById(R.id.mainContainer)
         val colorHolder = mainContainer.findViewById<TextView>(R.id.tab_color_holder)
         val themeColor = colorHolder.textColors.defaultColor
         layout.tvFpsMeterTitle.setTextColor(themeColor)
-        layout.tvBatteryMonitor.setTextColor(themeColor)
-        layout.tvBestTweaks.setTextColor(themeColor)
         layout.tvCpuMonitorTitle.setTextColor(themeColor)
         layout.tvAppsMonitorTitle.setTextColor(themeColor)
-        layout.tvToggleApps.setTextColor(themeColor)
+        layout.tvFpsState.setTextColor(themeColor)
+        // Bars, switches and buttons follow the active profile colour too
+        runCatching { Theming.tint(layout.root, themeColor) }
     }
 
-    // Get FPS Running
+    // ----------------------------------------------------------------- FPS
+
+    private fun toggleFps() {
+        val act = activity ?: return
+        val running = isFPSServiceAlive()
+        if (running) {
+            act.stopService(Intent(act, FPS::class.java))
+        } else if (!Settings.canDrawOverlays(act)) {
+            val intent = Intent(
+                "android.settings.action.MANAGE_OVERLAY_PERMISSION",
+                Uri.parse("package:" + act.packageName)
+            )
+            act.startActivityForResult(intent, 1)
+            Toast.makeText(act, "Allow drawing over other apps, then tap FPS meter again.", Toast.LENGTH_LONG).show()
+        } else {
+            act.startForegroundService(Intent(act, FPS::class.java))
+        }
+        getFPSMeter()
+    }
+
     private fun getFPSMeter() {
-        layout.switchFpsMeter.isChecked = isFPSServiceAlive()
-        FPSTile.Service.isRunning = isFPSServiceAlive()
+        val running = isFPSServiceAlive()
+        FPSTile.Service.isRunning = running
+        layout.tvFpsState.text = if (running) "ON" else "OFF"
     }
 
-    // Check FPS Service State
     private fun isFPSServiceAlive(): Boolean {
-        val manager = activity!!.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager?
-        for (service in manager!!.getRunningServices(Int.MAX_VALUE)) {
-            if (FPS::class.java.name == service.service.className) {
-                return true
-            }
+        val manager = activity?.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return false
+        @Suppress("DEPRECATION")
+        for (service in manager.getRunningServices(Int.MAX_VALUE)) {
+            if (FPS::class.java.name == service.service.className) return true
         }
         return false
     }
 
-    // Best Tweaks Switch State
-    private fun getBestTweaks() {
-        layout.switchBestTweaks.isChecked = Utils.getProp(Constants.PROP_BEST_TWEAKS) == "1"
-    }
-
-    // lawRun Not Available
-    private fun disableProfileScreen() {
-        layout.switchBestTweaks.visibility = View.GONE
-    }
-
-    // CPU Monitor
+    // ----------------------------------------------------------------- CPU
 
     private fun renderCpu(snap: CpuMonitor.Snapshot) {
         val ctx = context ?: return
-        layout.tvCpuUsage.text = if (snap.usage >= 0) "CPU: ${snap.usage}%" else "CPU: --%"
+        layout.tvCpuUsage.text = if (snap.usage >= 0) "${snap.usage}%" else "--%"
         layout.pbCpuUsage.progress = if (snap.usage >= 0) snap.usage else 0
 
-        // Temp color: green < 60C, orange < 75C, red above
         val tempColor = when {
             snap.tempC <= 0.0 -> R.color.text_dark
             snap.tempC < 60.0 -> R.color.battery_1800ma
             snap.tempC < 75.0 -> R.color.performance_3300ma
             else -> R.color.gaming_3500ma
         }
-        layout.tvCpuTemp.text =
-            if (snap.tempC > 0.0) "Temp: ${"%.1f".format(snap.tempC)}°C" else "Temp: --"
+        layout.tvCpuTemp.text = if (snap.tempC > 0.0) "${"%.0f".format(snap.tempC)}°C" else "--"
         layout.tvCpuTemp.setTextColor(ctx.getColor(tempColor))
 
         layout.llCpuCores.removeAllViews()
@@ -182,43 +165,42 @@ class StatsFragment : Fragment() {
             layout.llCpuCores.addView(makeRow(ctx, "Frequency info not available"))
             return
         }
-        for (core in snap.cores) {
-            val row = LayoutInflater.from(ctx).inflate(R.layout.item_core_freq, layout.llCpuCores, false)
-            val tvCore = row.findViewById<TextView>(R.id.tv_core)
-            val pb = row.findViewById<ProgressBar>(R.id.pb_core)
-            val tvFreq = row.findViewById<TextView>(R.id.tv_freq)
+        // Four cores per row keeps the whole chip visible without a long list
+        val perRow = 4
+        var row: LinearLayout? = null
+        snap.cores.forEachIndexed { index, core ->
+            if (index % perRow == 0) {
+                row = LinearLayout(ctx)
+                row!!.orientation = LinearLayout.HORIZONTAL
+                layout.llCpuCores.addView(row)
+            }
+            val chip = LayoutInflater.from(ctx).inflate(R.layout.item_core_chip, row, false)
+            val tvCore = chip.findViewById<TextView>(R.id.tv_core)
+            val tvFreq = chip.findViewById<TextView>(R.id.tv_freq)
+            val pb = chip.findViewById<ProgressBar>(R.id.pb_core)
             tvCore.text = "cpu${core.core}"
             if (core.mhz < 0) {
-                tvFreq.text = "offline"
+                tvFreq.text = "off"
                 tvFreq.setTextColor(ctx.getColor(R.color.text_dark))
-                pb.max = 1
                 pb.progress = 0
             } else {
-                tvFreq.text = "${core.mhz} MHz"
-                pb.max = if (core.maxMhz > 0) core.maxMhz else core.mhz
-                pb.progress = core.mhz
+                tvFreq.text = "${core.mhz}"
+                val max = if (core.maxMhz > 0) core.maxMhz else core.mhz
+                pb.progress = if (max > 0) core.mhz * 100 / max else 0
             }
-            layout.llCpuCores.addView(row)
+            runCatching { Theming.tint(chip, profileColor()) }
+            row!!.addView(chip)
         }
     }
 
-    // Apps Monitor
-
-    // Auto-refresh every 3s while the tab is visible; one sample at a time, skipped while paused
-    private var appsPaused = false
-    private var appsBusy = false
-    private val appsRunnable = object : Runnable {
-        override fun run() {
-            if (!appsPaused) loadApps()
-            handler.postDelayed(this, 3000)
-        }
-    }
+    // ---------------------------------------------------------------- apps
 
     private fun loadApps() {
         if (appsBusy) return
         appsBusy = true
         executor.execute {
-            val apps = AppsMonitor.topApps(12)
+            // Ask for a couple extra so the app itself can be dropped without leaving a gap
+            val apps = AppsMonitor.topApps(6)
             handler.post {
                 appsBusy = false
                 if (isAdded && view != null) renderApps(apps)
@@ -226,8 +208,15 @@ class StatsFragment : Fragment() {
         }
     }
 
-    private fun renderApps(apps: List<AppsMonitor.Proc>) {
+    private fun renderApps(all: List<AppsMonitor.Proc>) {
         val ctx = context ?: return
+        // The monitor's own sampling burns CPU, so showing this app as a top consumer
+        // is an artefact of measuring it, not real usage.
+        val noise = setOf("sh", "su", "cat", "sleep", "echo", "tr", "grep", "awk", "sed", "pid")
+        val apps = all.filterNot { proc ->
+            val short = proc.name.substringAfterLast('/')
+            proc.name == ctx.packageName || noise.contains(short)
+        }.take(4)
         layout.llAppsList.removeAllViews()
         if (apps.isEmpty()) {
             layout.llAppsList.addView(makeRow(ctx, "No process data"))
@@ -241,7 +230,6 @@ class StatsFragment : Fragment() {
             val tvName = row.findViewById<TextView>(R.id.tv_name)
             val pb = row.findViewById<ProgressBar>(R.id.pb_app)
             val tvPct = row.findViewById<TextView>(R.id.tv_pct)
-            // Full package name comes from cmdline; system processes keep their binary name
             val label = try {
                 val info = pm.getApplicationInfo(proc.name, 0)
                 iv.setImageDrawable(pm.getApplicationIcon(info))
@@ -254,36 +242,35 @@ class StatsFragment : Fragment() {
             pb.max = maxPct
             pb.progress = proc.cpuPercent
             tvPct.text = "${proc.cpuPercent}%"
+            runCatching { Theming.tint(row, profileColor()) }
             layout.llAppsList.addView(row)
         }
+    }
+
+    /** The colour the Profiles screen stored, without asking root for it. */
+    private fun profileColor(): Int {
+        val act = activity ?: return 0
+        return act.findViewById<TextView>(R.id.tab_color_holder).textColors.defaultColor
     }
 
     private fun makeRow(ctx: Context, text: String): TextView {
         val tv = TextView(ctx)
         tv.text = text
+        tv.setTextColor(ctx.getColor(R.color.text_dark))
         tv.textSize = 14f
-        tv.typeface = Typeface.MONOSPACE
-        tv.setTextColor(ctx.getColor(R.color.pure_white))
-        tv.setPadding(0, 6, 0, 6)
         return tv
     }
 
-    // Refresh Fragment
-    override fun onStart() {
-        super.onStart()
-        resetColors()
-        getFPSMeter()
-        getBestTweaks()
-        if (CpuMonitor.hasRoot()) {
-            handler.post(cpuRunnable)
-            handler.post(appsRunnable)
-        }
+    // Repaint when his tab is opened. The colour comes from the holder the
+    // released app already fills, so this runs no shell command.
+    @Suppress("DEPRECATION")
+    override fun setUserVisibleHint(isVisibleToUser: Boolean) {
+        super.setUserVisibleHint(isVisibleToUser)
+        if (isVisibleToUser && isAdded && view != null) resetColors()
     }
 
-    override fun onStop() {
-        super.onStop()
-        handler.removeCallbacks(cpuRunnable)
-        handler.removeCallbacks(appsRunnable)
+    // Called when the applied profile colour changes
+    override fun repaint() {
+        if (isAdded && view != null) resetColors()
     }
-
 }

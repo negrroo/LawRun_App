@@ -9,6 +9,8 @@ import android.widget.TextView
 import androidx.fragment.app.Fragment
 import com.topjohnwu.superuser.ShellUtils
 import com.topjohnwu.superuser.io.SuFile
+import cyborg.kaka.lawrun.utils.Repaints
+import cyborg.kaka.lawrun.utils.Theming
 import cyborg.kaka.lawrun.R
 import cyborg.kaka.lawrun.databinding.FragmentGameBinding
 import cyborg.kaka.lawrun.utils.Constants
@@ -19,7 +21,7 @@ import cyborg.kaka.lawrun.utils.Constants.PUBGM_KR_HDR_FILE
 import cyborg.kaka.lawrun.utils.Utils
 
 
-class GameFragment : Fragment() {
+class GameFragment : Fragment(), Repaints {
 
     private lateinit var layout: FragmentGameBinding // ViewBinding
 
@@ -99,6 +101,8 @@ class GameFragment : Fragment() {
         layout.tvGpuTweaks.setTextColor(themeColor) // Gpu Tweaks Card Title Color
         layout.tvThermalTweaks.setTextColor(themeColor) // Thermal Tweaks Card Title Color
         layout.tvKTweaks.setTextColor(themeColor) // K Tweaks Card Title Color
+        // Bars, switches and buttons follow the active profile colour too
+        runCatching { Theming.tint(layout.root, themeColor) }
     }
 
     // HDR Extreme Switch State
@@ -149,5 +153,18 @@ class GameFragment : Fragment() {
         getGpuTweaks() // Update Gpu Tweaks Switch State
         getThermalTweaks() // Update Thermal Tweaks Switch State
         getKTweaks() // Update K Tweaks Switch State
+    }
+
+    // Repaint when his tab is opened. The colour comes from the holder the
+    // released app already fills, so this runs no shell command.
+    @Suppress("DEPRECATION")
+    override fun setUserVisibleHint(isVisibleToUser: Boolean) {
+        super.setUserVisibleHint(isVisibleToUser)
+        if (isVisibleToUser && isAdded && view != null) resetColors()
+    }
+
+    // Called when the applied profile colour changes
+    override fun repaint() {
+        if (isAdded && view != null) resetColors()
     }
 }
